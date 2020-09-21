@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Templates Patterns Collection
  * Description:       This plugin is an add-on to Neve WordPress theme which offers access to Templates and Block Patterns library service to be used with the theme.
- * Version:           1.0.9
+ * Version:           1.0.10
  * Author:            ThemeIsle
  * Author URI:        https://themeisle.com
  * License:           GPLv3
@@ -70,6 +70,9 @@ function ti_tpc_run() {
 	if ( ! defined( 'TI_ONBOARDING_DISABLED' ) ) {
 		define( 'TI_ONBOARDING_DISABLED', false );
 	}
+
+	define( 'TIOB_URL', plugin_dir_url( __FILE__ ) );
+	define( 'TIOB_PATH', dirname( __FILE__ ) . '/' );
 
 	$autoload_path = __DIR__ . '/vendor/autoload.php';
 	if ( is_file( $autoload_path ) ) {
