@@ -2,7 +2,7 @@
 **Contributors:** [themeisle](https://profiles.wordpress.org/themeisle)  
 **Tags:** neve, templates, patterns, blocks, starter, sites, demo, content, import  
 **Requires at least:** 4.7  
-**Tested up to:** 5.5  
+**Tested up to:** 5.6  
 **Requires PHP:** 5.6  
 **Stable tag:** trunk  
 **License:** GPLv3  
@@ -26,6 +26,14 @@ No account is required to access the service template collection and the privacy
 ## Frequently Asked Questions ##
 
 ## Changelog ##
+
+##### [Version 1.1.1](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.1.0...v1.1.1) (2020-12-08)
+
+- Multisite Starter Sites compatibility
+- Templates Cloud block compatibility with WP 5.6
+
+
+
 
 #### [Version 1.1.0](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.0.11...v1.1.0) (2020-11-24)
 
