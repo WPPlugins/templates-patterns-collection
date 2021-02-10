@@ -1,8 +1,8 @@
 <?php return array (
   'root' => 
   array (
-    'pretty_version' => '1.1.2',
-    'version' => '1.1.2.0',
+    'pretty_version' => '1.1.3',
+    'version' => '1.1.3.0',
     'aliases' => 
     array (
     ),
@@ -13,8 +13,8 @@
   array (
     'codeinwp/templates-patterns-collection' => 
     array (
-      'pretty_version' => '1.1.2',
-      'version' => '1.1.2.0',
+      'pretty_version' => '1.1.3',
+      'version' => '1.1.3.0',
       'aliases' => 
       array (
       ),

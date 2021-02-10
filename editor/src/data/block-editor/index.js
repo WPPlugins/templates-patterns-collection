@@ -3,7 +3,7 @@ import { registerStore } from '@wordpress/data';
 const DEFAULT_STATE = {
 	isFetching: true,
 	isPreview: false,
-	tab: parseInt( tiTpc.tier ) === 3 ? 'library' : 'templates',
+	tab: parseInt( window.tiTpc.tier ) === 3 ? 'library' : 'templates',
 	templates: [],
 	patterns: [],
 	library: {
@@ -156,6 +156,7 @@ registerStore( 'tpc/block-editor', {
 				totalPages,
 			};
 		},
+
 		setPreviewData( preview ) {
 			return {
 				type: 'SET_PREVIEW_DATA',

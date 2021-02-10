@@ -9,6 +9,7 @@ return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
     'TIOB\\Admin' => $baseDir . '/includes/Admin.php',
     'TIOB\\Editor' => $baseDir . '/includes/Editor.php',
+    'TIOB\\Elementor' => $baseDir . '/includes/Elementor.php',
     'TIOB\\Importers\\Content_Importer' => $baseDir . '/includes/Importers/Content_Importer.php',
     'TIOB\\Importers\\Helpers\\Helper' => $baseDir . '/includes/Importers/Helpers/Helper.php',
     'TIOB\\Importers\\Helpers\\Importer_Alterator' => $baseDir . '/includes/Importers/Helpers/Importer_Alterator.php',
