@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit7d370ba84886045a06a4120b1c2dc107
+class ComposerStaticInit559b727a4ed7495f030ebdee11b9820b
 {
     public static $prefixLengthsPsr4 = array (
         'T' => 
@@ -45,15 +45,16 @@ class ComposerStaticInit7d370ba84886045a06a4120b1c2dc107
         'TIOB\\Main' => __DIR__ . '/../..' . '/includes/Main.php',
         'TIOB\\Rest_Server' => __DIR__ . '/../..' . '/includes/Rest_Server.php',
         'TIOB\\Sites_Listing' => __DIR__ . '/../..' . '/includes/Sites_Listing.php',
+        'TIOB\\TI_Beaver' => __DIR__ . '/../..' . '/includes/TI_Beaver.php',
         'TIOB\\WP_Cli' => __DIR__ . '/../..' . '/includes/WP_Cli.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit7d370ba84886045a06a4120b1c2dc107::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit7d370ba84886045a06a4120b1c2dc107::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit7d370ba84886045a06a4120b1c2dc107::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit559b727a4ed7495f030ebdee11b9820b::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit559b727a4ed7495f030ebdee11b9820b::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit559b727a4ed7495f030ebdee11b9820b::$classMap;
 
         }, null, ClassLoader::class);
     }
