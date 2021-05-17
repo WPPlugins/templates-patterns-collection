@@ -27,8 +27,8 @@ class InstalledVersions
 private static $installed = array (
   'root' => 
   array (
-    'pretty_version' => '1.1.11',
-    'version' => '1.1.11.0',
+    'pretty_version' => '1.1.12',
+    'version' => '1.1.12.0',
     'aliases' => 
     array (
     ),
@@ -39,8 +39,8 @@ private static $installed = array (
   array (
     'codeinwp/templates-patterns-collection' => 
     array (
-      'pretty_version' => '1.1.11',
-      'version' => '1.1.11.0',
+      'pretty_version' => '1.1.12',
+      'version' => '1.1.12.0',
       'aliases' => 
       array (
       ),
