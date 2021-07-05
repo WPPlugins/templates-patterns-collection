@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit697e611d92d65b14d837c7ac2651523a
+class ComposerStaticInit0712dee88c27d6ba39180e169073e0b6
 {
     public static $files = array (
         '50f1a0479b2a5847c529d784c54cebe2' => __DIR__ . '/..' . '/codeinwp/themeisle-sdk/load.php',
@@ -56,9 +56,9 @@ class ComposerStaticInit697e611d92d65b14d837c7ac2651523a
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit697e611d92d65b14d837c7ac2651523a::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit697e611d92d65b14d837c7ac2651523a::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit697e611d92d65b14d837c7ac2651523a::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit0712dee88c27d6ba39180e169073e0b6::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit0712dee88c27d6ba39180e169073e0b6::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit0712dee88c27d6ba39180e169073e0b6::$classMap;
 
         }, null, ClassLoader::class);
     }
