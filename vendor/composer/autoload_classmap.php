@@ -10,6 +10,8 @@ return array(
     'TIOB\\Admin' => $baseDir . '/includes/Admin.php',
     'TIOB\\Editor' => $baseDir . '/includes/Editor.php',
     'TIOB\\Elementor' => $baseDir . '/includes/Elementor.php',
+    'TIOB\\Importers\\Cleanup\\Active_State' => $baseDir . '/includes/Importers/Cleanup/Active_State.php',
+    'TIOB\\Importers\\Cleanup\\Manager' => $baseDir . '/includes/Importers/Cleanup/Manager.php',
     'TIOB\\Importers\\Content_Importer' => $baseDir . '/includes/Importers/Content_Importer.php',
     'TIOB\\Importers\\Helpers\\Helper' => $baseDir . '/includes/Importers/Helpers/Helper.php',
     'TIOB\\Importers\\Helpers\\Importer_Alterator' => $baseDir . '/includes/Importers/Helpers/Importer_Alterator.php',

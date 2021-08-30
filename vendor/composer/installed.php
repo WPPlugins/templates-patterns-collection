@@ -1,7 +1,7 @@
 <?php return array(
     'root' => array(
-        'pretty_version' => '1.1.16',
-        'version' => '1.1.16.0',
+        'pretty_version' => '1.1.17',
+        'version' => '1.1.17.0',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,8 +11,8 @@
     ),
     'versions' => array(
         'codeinwp/templates-patterns-collection' => array(
-            'pretty_version' => '1.1.16',
-            'version' => '1.1.16.0',
+            'pretty_version' => '1.1.17',
+            'version' => '1.1.17.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -20,12 +20,12 @@
             'dev_requirement' => false,
         ),
         'codeinwp/themeisle-sdk' => array(
-            'pretty_version' => '3.2.20',
-            'version' => '3.2.20.0',
+            'pretty_version' => '3.2.21',
+            'version' => '3.2.21.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../codeinwp/themeisle-sdk',
             'aliases' => array(),
-            'reference' => 'aeef3f159c1b35451d87672b6984ccde36c0d21d',
+            'reference' => 'cafd016b61ec0928c0234e312046782a77c14318',
             'dev_requirement' => false,
         ),
     ),

@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitf6ee068beddb0935072aff4767d086e9
+class ComposerStaticInit0ddd844e4cd37309af68165e6856df0b
 {
     public static $files = array (
         '50f1a0479b2a5847c529d784c54cebe2' => __DIR__ . '/..' . '/codeinwp/themeisle-sdk/load.php',
@@ -29,6 +29,8 @@ class ComposerStaticInitf6ee068beddb0935072aff4767d086e9
         'TIOB\\Admin' => __DIR__ . '/../..' . '/includes/Admin.php',
         'TIOB\\Editor' => __DIR__ . '/../..' . '/includes/Editor.php',
         'TIOB\\Elementor' => __DIR__ . '/../..' . '/includes/Elementor.php',
+        'TIOB\\Importers\\Cleanup\\Active_State' => __DIR__ . '/../..' . '/includes/Importers/Cleanup/Active_State.php',
+        'TIOB\\Importers\\Cleanup\\Manager' => __DIR__ . '/../..' . '/includes/Importers/Cleanup/Manager.php',
         'TIOB\\Importers\\Content_Importer' => __DIR__ . '/../..' . '/includes/Importers/Content_Importer.php',
         'TIOB\\Importers\\Helpers\\Helper' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Helper.php',
         'TIOB\\Importers\\Helpers\\Importer_Alterator' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Importer_Alterator.php',
@@ -56,9 +58,9 @@ class ComposerStaticInitf6ee068beddb0935072aff4767d086e9
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitf6ee068beddb0935072aff4767d086e9::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitf6ee068beddb0935072aff4767d086e9::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitf6ee068beddb0935072aff4767d086e9::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit0ddd844e4cd37309af68165e6856df0b::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit0ddd844e4cd37309af68165e6856df0b::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit0ddd844e4cd37309af68165e6856df0b::$classMap;
 
         }, null, ClassLoader::class);
     }
