@@ -1,7 +1,7 @@
 <?php return array(
     'root' => array(
-        'pretty_version' => '1.1.17',
-        'version' => '1.1.17.0',
+        'pretty_version' => '1.1.18',
+        'version' => '1.1.18.0',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,8 +11,8 @@
     ),
     'versions' => array(
         'codeinwp/templates-patterns-collection' => array(
-            'pretty_version' => '1.1.17',
-            'version' => '1.1.17.0',
+            'pretty_version' => '1.1.18',
+            'version' => '1.1.18.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
