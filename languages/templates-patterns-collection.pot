@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Templates Patterns Collection 1.1.24\n"
+"Project-Id-Version: Templates Patterns Collection 1.1.25\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/templates-patterns-collection\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2022-07-12T14:35:27+00:00\n"
+"POT-Creation-Date: 2022-07-28T11:07:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.6.0\n"
 "X-Domain: templates-patterns-collection\n"
@@ -30,200 +30,200 @@ msgstr ""
 msgid "https://themeisle.com"
 msgstr ""
 
-#: includes/Admin.php:72
-#: includes/Admin.php:73
-#: assets/src/Components/Header.js:17
+#: includes/Admin.php:88
+#: includes/Admin.php:89
+#: assets/src/Components/Header.js:16
 msgid "Starter Sites"
 msgstr ""
 
-#: includes/Admin.php:82
+#: includes/Admin.php:98
 #: includes/Elementor.php:75
 #: includes/TI_Beaver.php:402
-#: assets/src/Components/Header.js:19
+#: assets/src/Components/Header.js:18
 msgid "My Library"
 msgstr ""
 
 #. translators: %s - Theme name
-#: includes/Admin.php:155
+#: includes/Admin.php:183
 msgid "Choose from multiple unique demos, specially designed for you, that can be installed with a single click. You just need to choose your favorite, and we will take care of everything else."
 msgstr ""
 
-#: includes/Admin.php:266
+#: includes/Admin.php:294
 msgid "Great news!  Now you can export your own custom designs to the cloud and then reuse them on other sites."
 msgstr ""
 
-#: includes/Admin.php:267
+#: includes/Admin.php:295
 msgid "Open %s"
 msgstr ""
 
-#: includes/Admin.php:364
+#: includes/Admin.php:408
 msgid "Hi! We've noticed you were using a child theme of Zelle before. To make your transition easier, we can help you keep the same homepage settings you had before but in original Zelle's style, by converting it into an Elementor template."
 msgstr ""
 
-#: includes/Admin.php:394
+#: includes/Admin.php:438
 #: includes/TI_Beaver.php:412
-#: assets/src/Components/StarterSiteCard.js:68
+#: assets/src/Components/StarterSiteCard.js:61
 msgid "Preview"
 msgstr ""
 
-#: includes/Admin.php:395
+#: includes/Admin.php:439
 #: includes/TI_Beaver.php:413
-#: assets/src/Components/PreviewFrame.js:102
-#: assets/src/Components/StarterSiteCard.js:76
+#: assets/src/Components/PreviewFrame.js:95
+#: assets/src/Components/StarterSiteCard.js:69
 msgid "Import"
 msgstr ""
 
-#: includes/Admin.php:396
+#: includes/Admin.php:440
 msgid "Get the PRO version!"
 msgstr ""
 
-#: includes/Admin.php:397
+#: includes/Admin.php:441
 msgid "Importing"
 msgstr ""
 
-#: includes/Admin.php:398
+#: includes/Admin.php:442
 #: includes/Elementor.php:81
 #: includes/TI_Beaver.php:391
 #: assets/src/Components/Migration.js:165
 msgid "Cancel"
 msgstr ""
 
-#: includes/Admin.php:399
+#: includes/Admin.php:443
 msgid "Loading"
 msgstr ""
 
-#: includes/Admin.php:400
-#: assets/src/Components/ImportModal.js:624
+#: includes/Admin.php:444
+#: assets/src/Components/ImportModal.js:733
 #: assets/src/Components/Migration.js:198
 msgid "View Website"
 msgstr ""
 
-#: includes/Admin.php:401
-#: assets/src/Components/ImportModal.js:634
+#: includes/Admin.php:445
+#: assets/src/Components/ImportModal.js:743
 msgid "Add your own content"
 msgstr ""
 
-#: includes/Admin.php:402
-#: assets/src/Components/ImportModal.js:615
+#: includes/Admin.php:446
+#: assets/src/Components/ImportModal.js:724
 msgid "Back to Sites Library"
 msgstr ""
 
-#: includes/Admin.php:403
+#: includes/Admin.php:447
 msgid "Note"
 msgstr ""
 
-#: includes/Admin.php:404
+#: includes/Admin.php:448
 msgid "Advanced Options"
 msgstr ""
 
-#: includes/Admin.php:405
-#: assets/src/Components/ImportModal.js:251
+#: includes/Admin.php:449
+#: assets/src/Components/ImportModal.js:297
 msgid "Plugins"
 msgstr ""
 
-#: includes/Admin.php:406
+#: includes/Admin.php:450
 msgid "General"
 msgstr ""
 
-#: includes/Admin.php:407
+#: includes/Admin.php:451
 msgid "Keep current layout"
 msgstr ""
 
-#: includes/Admin.php:408
+#: includes/Admin.php:452
 #: includes/Elementor.php:96
 #: includes/TI_Beaver.php:425
 msgid "Search"
 msgstr ""
 
-#: includes/Admin.php:409
-#: assets/src/Components/ImportModal.js:151
+#: includes/Admin.php:453
+#: assets/src/Components/ImportModal.js:195
 msgid "Content"
 msgstr ""
 
-#: includes/Admin.php:410
-#: assets/src/Components/ImportModal.js:159
+#: includes/Admin.php:454
+#: assets/src/Components/ImportModal.js:203
 msgid "Customizer"
 msgstr ""
 
-#: includes/Admin.php:411
-#: assets/src/Components/ImportModal.js:163
+#: includes/Admin.php:455
+#: assets/src/Components/ImportModal.js:207
 msgid "Widgets"
 msgstr ""
 
-#: includes/Admin.php:412
-#: assets/src/Components/ImportModal.js:153
+#: includes/Admin.php:456
+#: assets/src/Components/ImportModal.js:197
 msgid "We recommend you backup your website content before attempting a full site import."
 msgstr ""
 
-#: includes/Admin.php:413
+#: includes/Admin.php:457
 msgid "Due to copyright issues, some of the demo images will not be imported and will be replaced by placeholder images."
 msgstr ""
 
-#: includes/Admin.php:414
+#: includes/Admin.php:458
 msgid "Some of the demo images will not be imported and will be replaced by placeholder images."
 msgstr ""
 
-#: includes/Admin.php:415
+#: includes/Admin.php:459
 msgid "Here is our own collection of related images you can use for your site."
 msgstr ""
 
-#: includes/Admin.php:416
-#: assets/src/Components/ImportModal.js:563
+#: includes/Admin.php:460
+#: assets/src/Components/ImportModal.js:672
 #: assets/src/Components/Migration.js:131
 msgid "Content was successfully imported. Enjoy your new site!"
 msgstr ""
 
-#: includes/Admin.php:417
+#: includes/Admin.php:461
 msgid "Available in the PRO version"
 msgstr ""
 
-#: includes/Admin.php:418
+#: includes/Admin.php:462
 msgid "Copy error code"
 msgstr ""
 
-#: includes/Admin.php:419
+#: includes/Admin.php:463
 msgid "Download error log"
 msgstr ""
 
-#: includes/Admin.php:420
+#: includes/Admin.php:464
 msgid "To import this demo you have to install the following plugins:"
 msgstr ""
 
 #. translators: 1 - 'here'.
-#: includes/Admin.php:423
+#: includes/Admin.php:467
 msgid "It seems that Rest API is not working properly on your website. Read about how you can fix it %1$s."
 msgstr ""
 
-#: includes/Admin.php:424
+#: includes/Admin.php:468
 msgid "here"
 msgstr ""
 
 #. translators: 1 - 'get in touch'.
-#: includes/Admin.php:428
+#: includes/Admin.php:472
 msgid "Hi! It seems there is a configuration issue with your server that's causing the import to fail. Please %1$s with us with the error code below, so we can help you fix this."
 msgstr ""
 
-#: includes/Admin.php:429
-#: includes/Admin.php:439
+#: includes/Admin.php:473
+#: includes/Admin.php:483
 msgid "get in touch"
 msgstr ""
 
 #. translators: 1 - 'troubleshooting guide'.
-#: includes/Admin.php:433
+#: includes/Admin.php:477
 msgid "Hi! It seems there is a configuration issue with your server that's causing the import to fail. Take a look at our %1$s to see if any of the proposed solutions work."
 msgstr ""
 
-#: includes/Admin.php:434
+#: includes/Admin.php:478
 msgid "troubleshooting guide"
 msgstr ""
 
 #. translators: 1 - 'get in touch'.
-#: includes/Admin.php:438
+#: includes/Admin.php:482
 msgid "If none of the solutions in the guide work, please %1$s with us with the error code below, so we can help you fix this."
 msgstr ""
 
 #. translators: %s - 'WP_Filesystem'.
-#: includes/Admin.php:443
+#: includes/Admin.php:487
 msgid "It seems that %s is not available. You can contact your site administrator or hosting provider to help you enable it."
 msgstr ""
 
@@ -284,7 +284,7 @@ msgstr ""
 
 #: includes/Elementor.php:74
 #: includes/TI_Beaver.php:401
-#: assets/src/Components/Header.js:18
+#: assets/src/Components/Header.js:17
 msgid "Page Templates"
 msgstr ""
 
@@ -295,17 +295,17 @@ msgstr ""
 
 #: includes/Elementor.php:80
 #: includes/TI_Beaver.php:408
-#: assets/src/Components/CloudLibrary/DemoSiteTemplatesImport.js:207
+#: assets/src/Components/CloudLibrary/DemoSiteTemplatesImport.js:191
 #: assets/src/Components/InstallModal.js:163
 #: assets/src/Components/Migration.js:161
 #: assets/src/Components/OnboardingContent.js:153
-#: assets/src/Components/PreviewFrame.js:54
+#: assets/src/Components/PreviewFrame.js:47
 msgid "Close"
 msgstr ""
 
 #: includes/Elementor.php:82
 #: includes/TI_Beaver.php:409
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:183
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:209
 msgid "Edit"
 msgstr ""
 
@@ -397,7 +397,7 @@ msgstr ""
 
 #: includes/TI_Beaver.php:35
 #: includes/TI_Beaver.php:37
-#: assets/src/Components/Header.js:119
+#: assets/src/Components/Header.js:122
 msgid "Templates Cloud"
 msgstr ""
 
@@ -449,15 +449,6 @@ msgstr ""
 msgid "Save to Neve Cloud"
 msgstr ""
 
-#: templates-patterns-collection.php:42
-msgid "You need to have %1$s installed and activated to use %2$s."
-msgstr ""
-
-#. translators: %s Neve theme name.
-#: templates-patterns-collection.php:50
-msgid "Install and Activate %s"
-msgstr ""
-
 #: tests/digital-test.php:62
 #: tests/rest-test.php:59
 msgid "Ready to use pre-built websites with 1-click installation"
@@ -468,51 +459,51 @@ msgstr ""
 msgid "With Neve, you can choose from multiple unique demos, specially designed for you, that can be installed with a single click. You just need to choose your favorite, and we will take care of everything else."
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/DemoSiteTemplatesImport.js:156
-#: assets/src/Components/StarterSiteCard.js:124
+#: assets/src/Components/CloudLibrary/DemoSiteTemplatesImport.js:140
+#: assets/src/Components/StarterSiteCard.js:117
 msgid "Premium"
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:142
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:168
 msgid "Import done!"
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:149
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:175
 msgid "Template was successfully imported!"
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:153
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:179
 msgid "Templates were successfully imported!"
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:174
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:200
 msgid "Visit"
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:210
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:236
 msgid "An error occurred!"
 msgstr ""
 
 #. translators: %s  the name of the template
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:246
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:272
 msgid "The %s template will be imported as a page into your site. This import will install & activate the page builder plugin if not already installed."
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:252
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:278
 msgid "All the templates that are included in this starter site, will be imported as pages. This import will install & activate the page builder plugin if not already installed."
 msgstr ""
 
 #. translators: name of starter site
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:277
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:303
 msgid "Import the %s template"
 msgstr ""
 
 #. translators: name of template
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:282
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:308
 msgid "Import all templates from %s"
 msgstr ""
 
-#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:302
+#: assets/src/Components/CloudLibrary/ImportTemplatesModal.js:328
 msgid "I want to import the entire site"
 msgstr ""
 
@@ -524,63 +515,85 @@ msgstr ""
 msgid "Builder Logo"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:73
-#: assets/src/Components/ImportModal.js:109
+#: assets/src/Components/ImportModal.js:84
+#: assets/src/Components/ImportModal.js:120
 msgid "Something went wrong while loading the site data. Please refresh the page and try again."
 msgstr ""
 
 #. translators: name of starter site
-#: assets/src/Components/ImportModal.js:133
+#: assets/src/Components/ImportModal.js:144
 msgid "Import %s as a complete site"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:141
+#: assets/src/Components/ImportModal.js:152
 msgid "Import the entire site including customizer options, pages, content and plugins."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:165
+#: assets/src/Components/ImportModal.js:166
+msgid "Neve"
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:167
+msgid "In order to import the starter site, Neve theme has to be installed and activated."
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:178
+msgid "Install required theme"
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:209
 msgid "Widgets will be moved to the Inactive Widgets sidebar and can be retrieved from there."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:176
+#: assets/src/Components/ImportModal.js:220
 msgid "Cleanup previous import"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:180
+#: assets/src/Components/ImportModal.js:224
 msgid "This will remove any plugins, images, customizer options, widgets posts and pages added by the previous demo import"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:198
+#: assets/src/Components/ImportModal.js:242
 msgid "Import settings"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:442
+#: assets/src/Components/ImportModal.js:368
+#: assets/src/Components/InstallModal.js:52
+msgid "Could not install theme."
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:389
+#: assets/src/Components/InstallModal.js:67
+msgid "Could not activate theme."
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:549
 msgid "Something went wrong while cleaning the previous import."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:446
+#: assets/src/Components/ImportModal.js:553
 #: assets/src/Components/Migration.js:47
 msgid "Something went wrong while installing the necessary plugins."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:450
+#: assets/src/Components/ImportModal.js:557
 #: assets/src/Components/Migration.js:63
 msgid "Something went wrong while importing the website content."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:454
+#: assets/src/Components/ImportModal.js:561
 msgid "Something went wrong while updating the customizer settings."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:458
+#: assets/src/Components/ImportModal.js:565
 msgid "Something went wrong while importing the widgets."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:583
+#: assets/src/Components/ImportModal.js:692
 msgid "I want to import just the templates"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:601
+#: assets/src/Components/ImportModal.js:710
 msgid "Import entire site"
 msgstr ""
 
@@ -600,33 +613,29 @@ msgstr ""
 msgid "Cleanup previous Import"
 msgstr ""
 
-#: assets/src/Components/ImportStepper.js:13
+#: assets/src/Components/ImportStepper.js:16
+msgid "Installing and Activating the Theme"
+msgstr ""
+
+#: assets/src/Components/ImportStepper.js:24
 msgid "Installing Plugins"
 msgstr ""
 
-#: assets/src/Components/ImportStepper.js:18
+#: assets/src/Components/ImportStepper.js:29
 msgid "Importing Content"
 msgstr ""
 
-#: assets/src/Components/ImportStepper.js:23
+#: assets/src/Components/ImportStepper.js:34
 msgid "Importing Customizer Settings"
 msgstr ""
 
-#: assets/src/Components/ImportStepper.js:31
+#: assets/src/Components/ImportStepper.js:42
 msgid "Importing Widgets"
 msgstr ""
 
 #. translators: %s: Error message.
 #: assets/src/Components/InstallModal.js:31
 msgid "An error has ocurred: %s"
-msgstr ""
-
-#: assets/src/Components/InstallModal.js:52
-msgid "Could not install theme."
-msgstr ""
-
-#: assets/src/Components/InstallModal.js:67
-msgid "Could not activate theme."
 msgstr ""
 
 #: assets/src/Components/InstallModal.js:89
@@ -694,15 +703,15 @@ msgstr ""
 msgid "You can try a different search or use one of the categories below."
 msgstr ""
 
-#: assets/src/Components/PreviewFrame.js:62
+#: assets/src/Components/PreviewFrame.js:55
 msgid "Previous"
 msgstr ""
 
-#: assets/src/Components/PreviewFrame.js:74
+#: assets/src/Components/PreviewFrame.js:67
 msgid "Next"
 msgstr ""
 
-#: assets/src/Components/PreviewFrame.js:91
+#: assets/src/Components/PreviewFrame.js:84
 msgid "Upgrade and Import"
 msgstr ""
 
@@ -710,15 +719,15 @@ msgstr ""
 msgid "Search for a starter site"
 msgstr ""
 
-#: assets/src/Components/StarterSiteCard.js:59
+#: assets/src/Components/StarterSiteCard.js:52
 msgid "New"
 msgstr ""
 
-#: assets/src/Components/StarterSiteCard.js:86
+#: assets/src/Components/StarterSiteCard.js:79
 msgid "Unlock access with Business plan"
 msgstr ""
 
-#: assets/src/Components/StarterSiteCard.js:102
+#: assets/src/Components/StarterSiteCard.js:95
 msgid "View Pages"
 msgstr ""
 
