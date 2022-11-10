@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Templates Patterns Collection 1.1.27\n"
+"Project-Id-Version: Templates Patterns Collection 1.1.28\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/templates-patterns-collection\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2022-11-03T11:17:55+00:00\n"
+"POT-Creation-Date: 2022-11-10T10:45:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.7.1\n"
 "X-Domain: templates-patterns-collection\n"
@@ -93,18 +93,18 @@ msgid "Loading"
 msgstr ""
 
 #: includes/Admin.php:445
-#: assets/src/Components/ImportModal.js:820
+#: assets/src/Components/ImportModal.js:839
 #: assets/src/Components/Migration.js:198
 msgid "View Website"
 msgstr ""
 
 #: includes/Admin.php:446
-#: assets/src/Components/ImportModal.js:830
+#: assets/src/Components/ImportModal.js:849
 msgid "Add your own content"
 msgstr ""
 
 #: includes/Admin.php:447
-#: assets/src/Components/ImportModal.js:811
+#: assets/src/Components/ImportModal.js:830
 msgid "Back to Sites Library"
 msgstr ""
 
@@ -117,7 +117,7 @@ msgid "Advanced Options"
 msgstr ""
 
 #: includes/Admin.php:450
-#: assets/src/Components/ImportModal.js:353
+#: assets/src/Components/ImportModal.js:349
 msgid "Plugins"
 msgstr ""
 
@@ -136,22 +136,22 @@ msgid "Search"
 msgstr ""
 
 #: includes/Admin.php:454
-#: assets/src/Components/ImportModal.js:205
+#: assets/src/Components/ImportModal.js:194
 msgid "Content"
 msgstr ""
 
 #: includes/Admin.php:455
-#: assets/src/Components/ImportModal.js:213
+#: assets/src/Components/ImportModal.js:202
 msgid "Customizer"
 msgstr ""
 
 #: includes/Admin.php:456
-#: assets/src/Components/ImportModal.js:217
+#: assets/src/Components/ImportModal.js:206
 msgid "Widgets"
 msgstr ""
 
 #: includes/Admin.php:457
-#: assets/src/Components/ImportModal.js:207
+#: assets/src/Components/ImportModal.js:196
 msgid "We recommend you backup your website content before attempting a full site import."
 msgstr ""
 
@@ -168,7 +168,7 @@ msgid "Here is our own collection of related images you can use for your site."
 msgstr ""
 
 #: includes/Admin.php:461
-#: assets/src/Components/ImportModal.js:759
+#: assets/src/Components/ImportModal.js:778
 #: assets/src/Components/Migration.js:131
 msgid "Content was successfully imported. Enjoy your new site!"
 msgstr ""
@@ -515,93 +515,97 @@ msgstr ""
 msgid "Builder Logo"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:94
-#: assets/src/Components/ImportModal.js:130
+#: assets/src/Components/ImportModal.js:93
+#: assets/src/Components/ImportModal.js:129
 msgid "Something went wrong while loading the site data. Please refresh the page and try again."
 msgstr ""
 
-#. translators: name of starter site
-#: assets/src/Components/ImportModal.js:154
-msgid "Import %s as a complete site"
-msgstr ""
-
-#: assets/src/Components/ImportModal.js:162
+#: assets/src/Components/ImportModal.js:151
 msgid "Import the entire site including customizer options, pages, content and plugins."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:176
+#: assets/src/Components/ImportModal.js:165
 msgid "Neve"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:177
+#: assets/src/Components/ImportModal.js:166
 msgid "In order to import the starter site, Neve theme has to be installed and activated."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:188
+#: assets/src/Components/ImportModal.js:177
 msgid "Install required theme"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:219
+#: assets/src/Components/ImportModal.js:208
 msgid "Widgets will be moved to the Inactive Widgets sidebar and can be retrieved from there."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:225
+#: assets/src/Components/ImportModal.js:214
 msgid "Enable performance features for my site"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:268
+#: assets/src/Components/ImportModal.js:257
 msgid "Cleanup previous import"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:272
+#: assets/src/Components/ImportModal.js:261
 msgid "This will remove any plugins, images, customizer options, widgets posts and pages added by the previous demo import"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:290
+#: assets/src/Components/ImportModal.js:279
 msgid "Import settings"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:424
+#: assets/src/Components/ImportModal.js:392
+msgid "Additional plugins are required for this Starter Site in order to work properly. "
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:433
 #: assets/src/Components/InstallModal.js:52
 msgid "Could not install theme."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:445
+#: assets/src/Components/ImportModal.js:454
 #: assets/src/Components/InstallModal.js:67
 msgid "Could not activate theme."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:628
+#: assets/src/Components/ImportModal.js:637
 msgid "Something went wrong while cleaning the previous import."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:632
+#: assets/src/Components/ImportModal.js:641
 #: assets/src/Components/Migration.js:47
 msgid "Something went wrong while installing the necessary plugins."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:636
+#: assets/src/Components/ImportModal.js:645
 #: assets/src/Components/Migration.js:63
 msgid "Something went wrong while importing the website content."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:640
+#: assets/src/Components/ImportModal.js:649
 msgid "Something went wrong while updating the customizer settings."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:644
+#: assets/src/Components/ImportModal.js:653
 msgid "Something went wrong while importing the widgets."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:648
+#: assets/src/Components/ImportModal.js:657
 msgid "Something went wrong while installing the performance addon."
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:779
+#. translators: name of starter site
+#: assets/src/Components/ImportModal.js:725
+msgid "Import %s as a complete site"
+msgstr ""
+
+#: assets/src/Components/ImportModal.js:798
 msgid "I want to import just the templates"
 msgstr ""
 
-#: assets/src/Components/ImportModal.js:797
+#: assets/src/Components/ImportModal.js:816
 msgid "Import entire site"
 msgstr ""
 
