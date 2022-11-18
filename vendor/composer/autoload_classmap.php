@@ -28,6 +28,7 @@ return array(
     'TIOB\\Importers\\WP\\WXR_Parser_XML' => $baseDir . '/includes/Importers/WP/WXR_Parser_XML.php',
     'TIOB\\Importers\\Widgets_Importer' => $baseDir . '/includes/Importers/Widgets_Importer.php',
     'TIOB\\Importers\\Zelle_Importer' => $baseDir . '/includes/Importers/Zelle_Importer.php',
+    'TIOB\\License' => $baseDir . '/includes/License.php',
     'TIOB\\Logger' => $baseDir . '/includes/Logger.php',
     'TIOB\\Main' => $baseDir . '/includes/Main.php',
     'TIOB\\Rest_Server' => $baseDir . '/includes/Rest_Server.php',

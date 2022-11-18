@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInita5211c3c96f5ea517f3dc157640be1cd
+class ComposerStaticInit8e636c3c1fc9852c223c8fa5dcaaa558
 {
     public static $files = array (
         '50f1a0479b2a5847c529d784c54cebe2' => __DIR__ . '/..' . '/codeinwp/themeisle-sdk/load.php',
@@ -47,6 +47,7 @@ class ComposerStaticInita5211c3c96f5ea517f3dc157640be1cd
         'TIOB\\Importers\\WP\\WXR_Parser_XML' => __DIR__ . '/../..' . '/includes/Importers/WP/WXR_Parser_XML.php',
         'TIOB\\Importers\\Widgets_Importer' => __DIR__ . '/../..' . '/includes/Importers/Widgets_Importer.php',
         'TIOB\\Importers\\Zelle_Importer' => __DIR__ . '/../..' . '/includes/Importers/Zelle_Importer.php',
+        'TIOB\\License' => __DIR__ . '/../..' . '/includes/License.php',
         'TIOB\\Logger' => __DIR__ . '/../..' . '/includes/Logger.php',
         'TIOB\\Main' => __DIR__ . '/../..' . '/includes/Main.php',
         'TIOB\\Rest_Server' => __DIR__ . '/../..' . '/includes/Rest_Server.php',
@@ -58,9 +59,9 @@ class ComposerStaticInita5211c3c96f5ea517f3dc157640be1cd
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInita5211c3c96f5ea517f3dc157640be1cd::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInita5211c3c96f5ea517f3dc157640be1cd::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInita5211c3c96f5ea517f3dc157640be1cd::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit8e636c3c1fc9852c223c8fa5dcaaa558::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit8e636c3c1fc9852c223c8fa5dcaaa558::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit8e636c3c1fc9852c223c8fa5dcaaa558::$classMap;
 
         }, null, ClassLoader::class);
     }
