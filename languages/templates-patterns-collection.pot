@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Templates Patterns Collection 1.1.32\n"
+"Project-Id-Version: Templates Patterns Collection 1.1.33\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/templates-patterns-collection\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2023-01-20T10:56:00+00:00\n"
+"POT-Creation-Date: 2023-02-03T13:21:36+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.7.1\n"
 "X-Domain: templates-patterns-collection\n"
@@ -268,12 +268,12 @@ msgid "Template Saved."
 msgstr ""
 
 #: includes/Elementor.php:66
-#: editor/src/extension.js:331
+#: editor/src/extension.js:335
 msgid "Template Published."
 msgstr ""
 
 #: includes/Elementor.php:67
-#: editor/src/extension.js:330
+#: editor/src/extension.js:334
 msgid "Template Unpublished."
 msgstr ""
 
@@ -383,13 +383,13 @@ msgstr ""
 
 #: includes/Elementor.php:121
 #: includes/TI_Beaver.php:434
-#: editor/src/extension.js:357
+#: editor/src/extension.js:367
 msgid "Publish"
 msgstr ""
 
 #: includes/Elementor.php:122
 #: includes/TI_Beaver.php:435
-#: editor/src/extension.js:353
+#: editor/src/extension.js:363
 msgid "Unpublish"
 msgstr ""
 
@@ -454,7 +454,7 @@ msgid "Clear search query"
 msgstr ""
 
 #: includes/TI_Beaver.php:453
-#: editor/src/extension.js:388
+#: editor/src/extension.js:398
 msgid "Save to Templates Cloud"
 msgstr ""
 
@@ -928,10 +928,24 @@ msgstr ""
 msgid "Template saved."
 msgstr ""
 
-#: editor/src/extension.js:352
+#: editor/src/extension.js:346
+msgid "Something happened when publishing the template."
+msgstr ""
+
+#: editor/src/extension.js:362
 msgid "Unpublishing"
 msgstr ""
 
-#: editor/src/extension.js:356
+#: editor/src/extension.js:366
 msgid "Publishing"
+msgstr ""
+
+#: editor/src/extension.js:441
+#: elementor/src/components/export.js:222
+msgid "Use `{generate_ss}` to publish this and have a screenshot automatically generated. Otherwise use the url to point to an image location for the template preview."
+msgstr ""
+
+#: editor/src/extension.js:451
+#: elementor/src/components/export.js:244
+msgid "Use `general` to publish this as a global template. Otherwise use the starter site slug to make it available as a single page for the starter site."
 msgstr ""
