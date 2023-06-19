@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitc5df929322ace103efbfe3abf11918c6
+class ComposerStaticInitb25649bfd96e1d26bd77d77243689856
 {
     public static $files = array (
         '50f1a0479b2a5847c529d784c54cebe2' => __DIR__ . '/..' . '/codeinwp/themeisle-sdk/load.php',
@@ -54,14 +54,15 @@ class ComposerStaticInitc5df929322ace103efbfe3abf11918c6
         'TIOB\\Sites_Listing' => __DIR__ . '/../..' . '/includes/Sites_Listing.php',
         'TIOB\\TI_Beaver' => __DIR__ . '/../..' . '/includes/TI_Beaver.php',
         'TIOB\\WP_Cli' => __DIR__ . '/../..' . '/includes/WP_Cli.php',
+        'TIOB\\White_Label_Config' => __DIR__ . '/../..' . '/includes/White_Label_Config.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitc5df929322ace103efbfe3abf11918c6::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitc5df929322ace103efbfe3abf11918c6::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitc5df929322ace103efbfe3abf11918c6::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitb25649bfd96e1d26bd77d77243689856::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitb25649bfd96e1d26bd77d77243689856::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitb25649bfd96e1d26bd77d77243689856::$classMap;
 
         }, null, ClassLoader::class);
     }
