@@ -62,12 +62,15 @@ const Preview = ( { isFetching, importBlocks } ) => {
 		<div className="tpc-modal-content">
 			<div className="preview-header">
 				<div className="left">
-					{ item.template_name || __( 'Template' ) }
+					{ item.template_name || __( 'Template','templates-patterns-collection' ) }
 				</div>
 
 				<div className="right">
 					<Button isSecondary onClick={ togglePreview }>
-						{ __( 'Close Preview' ) }
+						{ __(
+							'Close Preview',
+							'templates-patterns-collection'
+						) }
 					</Button>
 
 					<Button
@@ -76,7 +79,7 @@ const Preview = ( { isFetching, importBlocks } ) => {
 						disabled={ isFetching }
 						onClick={ importItem }
 					>
-						{ __( 'Import' ) }
+						{ __( 'Import', 'templates-patterns-collection' ) }
 					</Button>
 				</div>
 			</div>

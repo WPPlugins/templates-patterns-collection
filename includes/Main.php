@@ -7,7 +7,6 @@
 
 namespace TIOB;
 
-use FLBuilder;
 use TIOB\Importers\Cleanup\Active_State;
 
 /**
@@ -19,7 +18,7 @@ class Main {
 	 *
 	 * @var string Version string.
 	 */
-	const VERSION = '1.2.4';
+	const VERSION = '1.4.10';
 	/**
 	 * Sites Library API URL.
 	 *
@@ -35,7 +34,7 @@ class Main {
 	/**
 	 * Main
 	 *
-	 * @var Main
+	 * @var Main|null
 	 */
 	protected static $instance = null;
 	/**
@@ -55,7 +54,7 @@ class Main {
 	/**
 	 * Beaver
 	 *
-	 * @var Beaver
+	 * @var TI_Beaver
 	 */
 	public $beaver = null;
 
@@ -93,13 +92,13 @@ class Main {
 	/**
 	 * Holds the sites data.
 	 *
-	 * @var null
 	 */
 	private function init() {
-		$this->setup_editor();
-		$this->setup_beaver();
-		$this->setup_elementor();
-		$this->setup_sites_listing();
+		if ( Admin::has_legacy_template_cloud() ) {
+			$this->setup_editor();
+			$this->setup_beaver();
+			$this->setup_elementor();
+		}
 		add_filter( 'themeisle_sdk_hide_dashboard_widget', '__return_true' );
 		add_filter(
 			'templates_patterns_collection_feedback_review_message',
@@ -110,8 +109,12 @@ class Main {
 			}
 		);
 		if ( ! $this->should_load() ) {
+			if ( defined( 'WP_CLI' ) && WP_CLI ) {
+				$this->setup_sites_listing();
+			}
 			return;
 		}
+		$this->setup_sites_listing();
 		$this->setup_admin();
 		$this->setup_api();
 		$this->setup_active_state();
@@ -123,6 +126,10 @@ class Main {
 	 * @return void
 	 */
 	private function setup_editor() {
+		if ( License::get_license_tier() !== 3 ) {
+			return;
+		}
+
 		$this->editor = new Editor();
 		$this->editor->init();
 	}
@@ -133,6 +140,10 @@ class Main {
 	 * @return void
 	 */
 	private function setup_beaver() {
+		if ( License::get_license_tier() !== 3 ) {
+			return;
+		}
+
 		if ( ! class_exists( 'FLBuilder' ) ) {
 			return;
 		}
@@ -147,6 +158,10 @@ class Main {
 	 * @return void
 	 */
 	private function setup_elementor() {
+		if ( License::get_license_tier() !== 3 ) {
+			return;
+		}
+
 		$this->elementor = new Elementor();
 		$this->elementor->init();
 	}
@@ -208,7 +223,7 @@ class Main {
 	/**
 	 * Get meta fields.
 	 *
-	 * @return void
+	 * @return array
 	 */
 	static public function get_meta_fields( $post_id, $type ) {
 		$fields = apply_filters( 'ti_tpc_template_meta', array(), $post_id, $type );

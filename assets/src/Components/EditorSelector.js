@@ -42,7 +42,9 @@ const EditorSelector = ( {
 					<Popover
 						position="bottom center"
 						onClose={ toggleDropdown }
+						inline
 						noArrow
+						inline
 					>
 						{ open && (
 							<ul className="options">

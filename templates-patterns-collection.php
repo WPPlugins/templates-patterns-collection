@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Templates Patterns Collection
- * Description:       This plugin is an add-on to Neve WordPress theme which offers access to Templates and Block Patterns library service to be used with the theme.
- * Version:           1.2.4
- * Author:            ThemeIsle
+ * Plugin Name:       Starter Sites & Templates by Neve
+ * Description:       This plugin gives you access to 100+ templates and ready-to-use starter sites. Neve theme is used for all the designs.
+ * Version:           1.4.10
+ * Author:            Themeisle
  * Author URI:        https://themeisle.com
  * License:           GPLv3
  * License URI:       https://www.gnu.org/licenses/gpl-3.0.en.html
@@ -21,7 +21,6 @@ add_action( 'init', 'ti_tpc_flush_premalinks' );
 /**
  * Flush the permalinks after import
  *
- * @return bool
  */
 function ti_tpc_flush_premalinks() {
 	$flash_rules = get_transient( 'ti_tpc_should_flush_permalinks' );
@@ -55,7 +54,7 @@ function ti_tpc_load_textdomain() {
 	load_plugin_textdomain( 'templates-patterns-collection', false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
 }
 
-define( 'TIOB_VERSION', '1.2.4' );
+define( 'TIOB_VERSION', '1.4.10' );
 define( 'TIOB_URL', plugin_dir_url( __FILE__ ) );
 define( 'TIOB_PATH', dirname( __FILE__ ) . '/' );
 define( 'TIOB_BASENAME', plugin_basename( __FILE__ ) );
@@ -63,6 +62,9 @@ define( 'TIOB_BASENAME', plugin_basename( __FILE__ ) );
 $autoload_path = __DIR__ . '/vendor/autoload.php';
 if ( is_file( $autoload_path ) ) {
 	require_once $autoload_path;
+}
+if ( class_exists( '\\TIOB\\Abilities\\Starter_Sites' ) ) {
+	( new \TIOB\Abilities\Starter_Sites() )->init();
 }
 add_action( 'init', 'ti_tpc_run', 999 );
 
@@ -74,6 +76,13 @@ function ti_tpc_run() {
 	if ( class_exists( 'WP_CLI' ) ) {
 		require_once 'includes/WP_Cli.php';
 	}
+
+	define(
+		'TIOB_FEATURES',
+		array(
+			'new_menu' => true,
+		)
+	);
 
 	\TIOB\Main::instance();
 }

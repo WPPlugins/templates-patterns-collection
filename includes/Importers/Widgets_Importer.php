@@ -12,6 +12,7 @@
 namespace TIOB\Importers;
 
 use TIOB\Importers\Cleanup\Active_State;
+use TIOB\Importers\Helpers\Slug_Mapping;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -29,7 +30,19 @@ class Widgets_Importer {
 	 * @return WP_REST_Response
 	 */
 	public function import_widgets( WP_REST_Request $request ) {
-		$widgets = $request->get_json_params();
+		$params  = $request->get_json_params();
+		$widgets = $params;
+
+		if ( isset( $params['source_url'], $params['widgets'] ) && is_array( $params['widgets'] ) ) {
+			$widgets = $params['widgets'];
+		}
+
+		if ( isset( $params['source_url'] ) && is_string( $params['source_url'] ) ) {
+			Slug_Mapping::register_source_url( $params['source_url'] );
+			if ( is_array( $widgets ) && isset( $widgets['source_url'] ) ) {
+				unset( $widgets['source_url'] );
+			}
+		}
 
 		if ( empty( $widgets ) || ! is_array( $widgets ) ) {
 			return new WP_REST_Response(
@@ -65,7 +78,7 @@ class Widgets_Importer {
 	 * Widget import process.
 	 *
 	 * @param array $data Widgets data.
-	 * @return \WP_Error
+	 * @return \WP_Error|void
 	 */
 	public function actually_import( $data ) {
 		global $wp_registered_sidebars;
@@ -115,12 +128,21 @@ class Widgets_Importer {
 				$instance_id_number = str_replace( $id_base . '-', '', $widget_instance_id );
 
 				// Does site support this widget?
-				if ( ! $fail && ! isset( $available_widgets[ $id_base ] ) ) {
+				if ( ! isset( $available_widgets[ $id_base ] ) ) {
 					$fail = true;
 				}
 
 				// Convert multidimensional objects to multidimensional arrays
 				$widget = json_decode( wp_json_encode( $widget ), true );
+				$widget = Slug_Mapping::rewrite_value( $widget );
+
+				// [dde-patch v1] pre-import widget filter + nav_menu slug resolver.
+				// Resolve ID-by-reference fields (menus, etc.) using slug hints carried
+				// in the widget instance, then let third parties hook in before persist.
+				$widget = $this->resolve_known_references( $widget, $id_base );
+				// Filters a widget instance right before it is persisted. Receives
+				// ($widget, $id_base, $widget_instance_id, $sidebar_id).
+				$widget = apply_filters( 'ti_tpc_widget_pre_import', $widget, $id_base, $widget_instance_id, $sidebar_id );
 
 				// Does widget with identical settings already exist in same sidebar?
 				if ( ! $fail && isset( $widget_instances[ $id_base ] ) ) {
@@ -253,6 +275,41 @@ class Widgets_Importer {
 	}
 
 	/**
+	 * Resolve known ID-by-reference fields on a widget instance using
+	 * slug hints carried in the exported payload.
+	 *
+	 * Currently handles:
+	 * - `nav_menu` widget: reads `_ti_nav_menu_slug`, looks up the menu on
+	 *   the target site, rewrites `nav_menu` to the fresh term_id, and
+	 *   strips the hint so it never persists into `widget_nav_menu`.
+	 *
+	 * Behaviour on failure is intentionally non-fatal - if the slug does
+	 * not resolve (menu import failed) we leave the stale id in place so
+	 * the frontend renders an empty menu widget just like before this
+	 * patch, rather than throwing and aborting the whole import.
+	 *
+	 * @param array  $widget  Widget instance.
+	 * @param string $id_base Widget id_base (e.g. `nav_menu`).
+	 *
+	 * @return array
+	 */
+	private function resolve_known_references( $widget, $id_base ) {
+		if ( ! is_array( $widget ) ) {
+			return $widget;
+		}
+
+		if ( 'nav_menu' === $id_base && ! empty( $widget['_ti_nav_menu_slug'] ) ) {
+			$menu = wp_get_nav_menu_object( $widget['_ti_nav_menu_slug'] );
+			if ( $menu && ! is_wp_error( $menu ) ) {
+				$widget['nav_menu'] = (int) $menu->term_id;
+			}
+			unset( $widget['_ti_nav_menu_slug'] );
+		}
+
+		return $widget;
+	}
+
+	/**
 	 * Moves widgets to inactive widgets.
 	 */
 	private function move_widgets_to_inactive() {
@@ -284,4 +341,3 @@ class Widgets_Importer {
 		update_option( 'sidebars_widgets', $clean_widgets );
 	}
 }
-

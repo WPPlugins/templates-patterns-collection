@@ -81,7 +81,9 @@ const ImportModal = ( {
 		cleanupAllowed
 	);
 	const [ email, setEmail ] = useState( tiobDash.emailSubscribe.email || '' );
-	const [ skipSubscribe, setSkipSubscribe ] = useState( 'yes' === tiobDash?.emailSubscribe?.skipStatus );
+	const [ skipSubscribe, setSkipSubscribe ] = useState(
+		'yes' === tiobDash?.emailSubscribe?.skipStatus
+	);
 	const [ processingSub, setProcessingSub ] = useState( false );
 
 	useEffect( () => {
@@ -229,13 +231,10 @@ const ImportModal = ( {
 				),
 				icon: 'dashboard',
 				tooltip: createInterpolateElement(
-					__(
-						sprintf(
-							// translators: %s is Optimole plugin name.
-							'Optimize and speed up your site with our trusted addon, <a><span>%s</span><icon/></a>. It’s free.',
-							'Optimole'
-						),
-						'templates-patterns-collection'
+					sprintf(
+						// translators: %s is Optimole plugin name.
+						__('Optimize and speed up your site with our trusted addon, <a><span>%s</span><icon/></a>. It’s free.', 'templates-patterns-collection' ),
+						__( 'Optimole', 'templates-patterns-collection' )
 					),
 					{
 						a: (
@@ -246,7 +245,7 @@ const ImportModal = ( {
 									textDecoration: 'none',
 									display: 'inline-flex',
 									alignItems: 'center',
-								} }
+								} } rel="noreferrer"
 							/>
 						),
 						icon: (
@@ -305,7 +304,10 @@ const ImportModal = ( {
 							<span>{ title }</span>
 							{ tooltip && (
 								<CustomTooltip
-									toLeft={ id === 'performanceAddon' || id === 'cleanup' }
+									toLeft={ [
+										'performanceAddon',
+										'cleanup',
+									].includes( id ) }
 									rightOffset={ id === 'cleanup' ? -90 : 0 }
 								>
 									{ tooltip }
@@ -343,15 +345,19 @@ const ImportModal = ( {
 			return null;
 		}
 
-		const [ pluginsOpened, setPluginsOpened ] = useState( Object.keys( allPlugins ).length < 3 );
+		const [ pluginsOpened, setPluginsOpened ] = useState(
+			Object.keys( allPlugins ).length < 3
+		);
 
 		const toggleOpen = () => {
 			setPluginsOpened( ! pluginsOpened );
 		};
 
-		const pluginsList = Object.keys( allPlugins ).map( ( slug, index ) => {
-			return allPlugins[ slug ];
-		} ).join( ', ' );
+		const pluginsList = Object.keys( allPlugins )
+			.map( ( slug, index ) => {
+				return allPlugins[ slug ];
+			} )
+			.join( ', ' );
 
 		return (
 			<>
@@ -392,18 +398,21 @@ const ImportModal = ( {
 						);
 					} ) }
 				</PanelBody>
-				{ ! pluginsOpened && (<i className="plugin-summary">
-					<CustomTooltip
-						toLeft={false}
-					>
-						<span
-							dangerouslySetInnerHTML={ {
-								__html: pluginsList,
-							} }
-						/>
-					</CustomTooltip>
-					{ __( 'Additional plugins are required for this Starter Site in order to work properly. ', 'templates-patterns-collection' ) }
-				</i>) }
+				{ ! pluginsOpened && (
+					<i className="plugin-summary">
+						<CustomTooltip toLeft={ false }>
+							<span
+								dangerouslySetInnerHTML={ {
+									__html: pluginsList,
+								} }
+							/>
+						</CustomTooltip>
+						{ __(
+							'Additional plugins are required for this Starter Site in order to work properly.',
+							'templates-patterns-collection'
+						) }
+					</i>
+				) }
 			</>
 		);
 	};
@@ -495,7 +504,10 @@ const ImportModal = ( {
 
 	function runImportPlugins() {
 		// console.clear();
-		if ( ! pluginOptions && ! general.performanceAddon ) {
+		if (
+			! pluginOptions &&
+			! general.performanceAddon
+		) {
 			console.log( '[S] Plugins.' );
 			runImportContent();
 			return false;
@@ -530,6 +542,8 @@ const ImportModal = ( {
 			source: 'remote',
 			frontPage: importData.front_page,
 			shopPages: importData.shop_pages,
+			paymentForms: importData.payment_forms,
+			masteriyoData: importData.masteriyo_data,
 			demoSlug: importData.slug,
 			editor,
 		} )
@@ -735,10 +749,7 @@ const ImportModal = ( {
 		'templates-patterns-collection'
 	);
 	if ( skipSubscribe ) {
-		viewWebsiteText = __(
-			'View Website',
-			'templates-patterns-collection'
-		);
+		viewWebsiteText = __( 'View Website', 'templates-patterns-collection' );
 		skipText = __(
 			'Add your own content',
 			'templates-patterns-collection'
@@ -746,13 +757,17 @@ const ImportModal = ( {
 	}
 
 	const markSubscribeSkip = ( redirect, data = {} ) => {
-		ajaxAction( tiobDash.emailSubscribe.ajaxURL, 'skip_subscribe',  tiobDash.emailSubscribe.nonce, data )
-			.then(() => {
-				setSkipSubscribe(true);
-				setProcessingSub( false );
-				window.location.href = redirect;
-			});
-	}
+		ajaxAction(
+			tiobDash.emailSubscribe.ajaxURL,
+			'skip_subscribe',
+			tiobDash.emailSubscribe.nonce,
+			data
+		).then( () => {
+			setSkipSubscribe( true );
+			setProcessingSub( false );
+			window.location.href = redirect;
+		} );
+	};
 
 	const goToEditContent = () => {
 		if ( skipSubscribe ) {
@@ -779,34 +794,36 @@ const ImportModal = ( {
 		fetch( 'https://api.themeisle.com/tracking/subscribe', {
 			method: 'POST',
 			headers: {
-				'Content-Type': 'application/json'
+				'Content-Type': 'application/json',
 			},
-			body: JSON.stringify({
+			body: JSON.stringify( {
 				slug: 'templates-patterns-collection',
 				site,
-				email
-			})
-		})
-			.then( r => r.json() )
+				email,
+			} ),
+		} )
+			.then( ( r ) => r.json() )
 			.then( ( response ) => {
 				if ( 'success' === response.code ) {
-					markSubscribeSkip( site )
+					markSubscribeSkip( site );
 				}
-			})?.catch( ( error ) => {
+			} )
+			?.catch( ( error ) => {
 				console.error( error );
-			markSubscribeSkip( site, { isTempSkip: true } )
-		});
-	}
+				markSubscribeSkip( site, { isTempSkip: true } );
+			} );
+	};
 
-	let modalTitle = importData ?
-		sprintf(
+	let modalTitle = importData
+		? sprintf(
 			/* translators: name of starter site */
 			__(
 				'Import %s as a complete site',
 				'templates-patterns-collection'
 			),
 			importData.title
-		) : '';
+		  )
+		: '';
 	if ( 'done' === currentStep && ! error ) {
 		modalTitle = __(
 			'Content was successfully imported',
@@ -832,12 +849,14 @@ const ImportModal = ( {
 							siteData.doc_url && (
 								<DocNotice
 									data={ {
-										text: __( 'Learn more about this starter site', 'templates-patterns-collection' ),
+										text: __(
+										'Learn more about this starter site',
+										'templates-patterns-collection'
+									),
 										url: siteData.doc_url,
 									} }
 								/>
-							)
-						}
+							) }
 						{ ! importing && 'done' !== currentStep && ! error ? (
 							<>
 								<ModalHead />
@@ -876,11 +895,18 @@ const ImportModal = ( {
 								) }
 								{ 'done' === currentStep && ! skipSubscribe && (
 									<>
-										<p className="tpc-subscribe-email-text">{ __( 'Stay up-to-date on news, tips and product updates', 'templates-patterns-collection' ) }</p>
+										<p className="tpc-subscribe-email-text">
+											{ __(
+												'Stay up-to-date on news, tips and product updates',
+												'templates-patterns-collection'
+											) }
+										</p>
 
 										<TextControl
-											aria-label={ __( 'Enter your email', 'templates-patterns-collection' ) }
-
+											aria-label={ __(
+												'Enter your email',
+												'templates-patterns-collection'
+											) }
 											type="email"
 											value={ email }
 											onChange={ setEmail }
@@ -889,7 +915,12 @@ const ImportModal = ( {
 									</>
 								) }
 								{ 'done' === currentStep && skipSubscribe && (
-									<span style={{display: 'block', marginBottom: '60px'}}/>
+									<span
+										style={ {
+											display: 'block',
+											marginBottom: '60px',
+										} }
+									/>
 								) }
 							</>
 						) }
@@ -932,7 +963,9 @@ const ImportModal = ( {
 								<div className="import-done-actions">
 									<Button
 										isLink
-										className={ classnames( 'close', { 'is-grayed': ! skipSubscribe } ) }
+										className={ classnames( 'close', {
+											'is-grayed': ! skipSubscribe,
+										} ) }
 										disabled={ processingSub }
 										onClick={ goToEditContent }
 									>

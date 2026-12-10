@@ -6,7 +6,7 @@ import { compose } from '@wordpress/compose';
 import { update, cloud, close } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 
-import Logo from './Icon';
+import Logo, { NeveIcon } from './Icon';
 import classnames from 'classnames';
 import { v4 as uuidv4 } from 'uuid';
 import { addUrlHash, getTabHash } from '../utils/common';
@@ -17,7 +17,6 @@ const TabNavigation = ( {
 	setCurrentTab,
 	currentTab,
 	isFetching,
-	license,
 } ) => {
 	const buttons = {};
 
@@ -29,10 +28,10 @@ const TabNavigation = ( {
 	if ( ! tiobDash.hideMyLibrary ) {
 		buttons.library = __( 'My Library', 'templates-patterns-collection' );
 	}
+	buttons.settings = __( 'Settings', 'templates-patterns-collection' );
 
 	const [ isSyncing, setSyncing ] = useState( false );
 	const { isLicenseOpen, setLicenseOpen } = useContext( LicensePanelContext );
-	const isValid = 'valid' === license?.valid || 'valid' === license?.license;
 
 	const sync = () => {
 		setSyncing( true );
@@ -51,27 +50,35 @@ const TabNavigation = ( {
 			return;
 		}
 
-		const menu = document.getElementById( 'menu-appearance' );
-		const libraryLink = menu.querySelector(
-			'a[href="themes.php?page=tiob-starter-sites#library"]'
-		);
-		const starterLink = menu.querySelector(
-			'a[href="themes.php?page=tiob-starter-sites"]'
-		);
+		let menu = document.getElementById( 'toplevel_page_neve-welcome' );
+		if ( ! menu ) {
+			menu = document.getElementById( 'menu-appearance' );
+		}
+		const tiobMenu = document.getElementById( 'toplevel_page_tiob-plugin' );
 
-		// This is used only to set the active state of the links from the left admin nav.
-		// So we check that those items exist before trying to mutate them.
-		if ( libraryLink && starterLink ) {
-			const libraryItem = libraryLink.parentElement;
-			const starterSitesItem = starterLink.parentElement;
-			const activeItem = menu.querySelector( '.current' );
+		const lookupHashList = [ '#pageTemplates', '#settings' ];
+		const itemHashList = lookupHashList.map( ( itemHash ) => {
+			return {
+				hash: itemHash,
+				item: menu.querySelector( `a[href="themes.php?page=tiob-starter-sites${ itemHash }"]` )
+					|| menu.querySelector( `a[href="admin.php?page=tiob-starter-sites${ itemHash }"]` )
+					|| tiobMenu.querySelector( `a[href="admin.php?page=tiob-plugin${ itemHash }"]` ),
+			}
+		} );
 
-			activeItem.classList.remove( 'current' );
-			libraryItem.classList.remove( 'current' );
-			if ( hash === 'library' ) {
-				libraryItem.classList.add( 'current' );
-			} else {
-				starterSitesItem.classList.add( 'current' );
+		const hasAllItemsDefined = itemHashList.reduce( ( acc, link ) => { return ( link?.item ) ? ++acc : acc }, 0 ) === itemHashList.length;
+
+		// The logic here is to ensure the sidebar menu items appear as active when the user navigates to a page via the URL hash (through react).
+		if ( hasAllItemsDefined ) {
+			for ( let i in itemHashList ) {
+				const link = itemHashList[ i ];
+				if ( link.hash.replace('#', '') === hash ) {
+					let siblings = link.item.parentElement.parentElement.children;
+					for ( let child of siblings ) {
+						child.classList.remove( 'current' );
+					}
+					link.item.parentElement.classList.add( 'current' );
+				}
 			}
 		}
 		setCurrentTab( hash );
@@ -84,24 +91,7 @@ const TabNavigation = ( {
 
 	return (
 		<div className="header-nav">
-			{ Object.keys( buttons ).map( ( slug ) => {
-				return (
-					<Button
-						href={ '#' + slug }
-						key={ slug }
-						isTertiary
-						isPressed={ slug === currentTab }
-						onClick={ ( e ) => {
-							e.preventDefault();
-							setCurrentTab( slug );
-							addUrlHash( slug );
-						} }
-					>
-						{ buttons[ slug ] }
-					</Button>
-				);
-			} ) }
-			{ currentTab !== 'starterSites' && ! tiobDash.hideMyLibrary && (
+			{ currentTab !== 'starterSites' && currentTab !== 'settings' && ! tiobDash.hideMyLibrary && (
 				<Button
 					icon={ update }
 					onClick={ sync }
@@ -119,30 +109,45 @@ const TabNavigation = ( {
 					) }
 				/>
 			) }
-			{ currentTab !== 'starterSites' && ! tiobDash.hideMyLibrary && (
-				<>
-					<Button
-						icon={ ! isLicenseOpen ? cloud : close }
-						onClick={ () => {
-							setLicenseOpen( ! isLicenseOpen );
-						} }
-						label={ __(
-							'License',
-							'templates-patterns-collection'
-						) }
-						className={ classnames( 'is-icon-btn', {
-							'is-not-valid': ! isLicenseOpen && ! isValid,
-							'is-valid': ! isLicenseOpen && isValid,
-						} ) }
-						data-content={ __(
-							'License',
-							'templates-patterns-collection'
-						) }
-					/>
-					{ isLicenseOpen && <License /> }
-				</>
-			) }
 		</div>
+	);
+};
+
+const BrandTitle = ( currentTab ) => {
+
+	let showNeveIcon = false;
+	if ( [ 'starterSites', 'pageTemplates' ].includes( currentTab.currentTab ) && ! tiobDash.brandedTheme ) {
+		showNeveIcon = true;
+	}
+
+	let title = __( 'Templates Cloud', 'templates-patterns-collection' );
+	switch ( currentTab.currentTab ) {
+		case 'starterSites':
+			title = __( 'Starter Sites', 'templates-patterns-collection' );
+			break;
+		case 'pageTemplates':
+			title = __( 'Page Templates', 'templates-patterns-collection' );
+			break;
+		case 'library':
+			title = __( 'My Library', 'templates-patterns-collection' );
+			break;
+		case 'settings':
+			title = __( 'Settings', 'templates-patterns-collection' );
+			break;
+	}
+
+	return (
+		<h2>
+			{ showNeveIcon && (
+				<Icon icon={ NeveIcon } />
+			) }
+			{ ! showNeveIcon && (
+				<Icon icon={ Logo } />
+			) }
+			<span>
+				{ title }
+			</span>
+		</h2>
 	);
 };
 
@@ -151,28 +156,16 @@ const Header = ( {
 	cancelOnboarding,
 	setCurrentTab,
 	currentTab,
-	license,
 } ) => {
 	return (
 		<div className="ob-head">
 			{ ! isOnboarding && (
 				<>
 					<div className="header-container">
-						<h2>
-							{ ! tiobDash.brandedTheme && (
-								<Icon icon={ Logo } />
-							) }
-							<span>
-								{ __(
-									'Templates Cloud',
-									'templates-patterns-collection'
-								) }
-							</span>
-						</h2>
+						<BrandTitle currentTab={ currentTab } />
 						<TabNavigation
 							setCurrentTab={ setCurrentTab }
 							currentTab={ currentTab }
-							license={ license }
 						/>
 					</div>
 				</>
@@ -207,13 +200,11 @@ export default compose(
 			getOnboardingStatus,
 			getCurrentTab,
 			getFetching,
-			getLicense,
 		} = select( 'neve-onboarding' );
 		return {
 			isOnboarding: getOnboardingStatus(),
 			currentTab: getCurrentTab(),
 			isFetching: getFetching(),
-			license: getLicense(),
 		};
 	} )
 )( Header );

@@ -11,7 +11,9 @@
 namespace TIOB;
 
 use TIOB\Importers\Content_Importer;
+use TIOB\Importers\Helpers\Api_Request;
 use TIOB\Importers\Helpers\Helper;
+use TIOB\Importers\Helpers\Slug_Mapping;
 use TIOB\Importers\Plugin_Importer;
 use TIOB\Importers\Theme_Mods_Importer;
 use TIOB\Importers\Widgets_Importer;
@@ -101,7 +103,7 @@ class WP_Cli {
 	/**
 	 * Get all sites as (string) $slug => (array) $args
 	 *
-	 * @param string $builder what editor to get sites for.
+	 * @param string|boolean $builder what editor to get sites for.
 	 *
 	 * @return array
 	 */
@@ -147,12 +149,15 @@ class WP_Cli {
 		$sites     = $this->get_all_sites();
 		$site_slug = $args[0];
 		if ( ! array_key_exists( $site_slug, $sites ) ) {
-			\WP_CLI::warning( "No site to import with the slug ${site_slug}." );
+			\WP_CLI::warning( "No site to import with the slug {$site_slug}." );
 
 			return;
 		}
 
 		$site = $sites[ $site_slug ];
+		if ( isset( $site['url'] ) ) {
+			Slug_Mapping::register_source_url( $site['url'] );
+		}
 
 		$json_array = $this->get_starter_site_json( $site );
 		$this->import_plugins_for_starter_site( $json_array );
@@ -209,6 +214,7 @@ class WP_Cli {
 				$json['theme_mods'],
 				function ( &$item ) {
 					$item = $this->replace_image_urls( $item );
+					$item = Slug_Mapping::rewrite_value( $item );
 				}
 			);
 
@@ -230,6 +236,7 @@ class WP_Cli {
 
 		if ( isset( $json['wp_options'] ) && ! empty( $json['wp_options'] ) ) {
 			foreach ( $json['wp_options'] as $key => $value ) {
+				$value = Slug_Mapping::rewrite_value( $value );
 				if ( $value === 'true' ) {
 					$value = true;
 				}
@@ -257,7 +264,7 @@ class WP_Cli {
 	 */
 	private function import_xml_file( $path, $json, $editor ) {
 		if ( ! file_exists( $path ) || ! is_readable( $path ) ) {
-			\WP_CLI::warning( "Cannot import XML file. Either the file is not readable or it does not exist (${path})" );
+			\WP_CLI::warning( "Cannot import XML file. Either the file is not readable or it does not exist ({$path})" );
 		}
 		$this->content_importer->import_file( $path, $json, $editor );
 		$this->content_importer->maybe_bust_elementor_cache();
@@ -382,9 +389,10 @@ class WP_Cli {
 	 */
 	private function get_starter_site_xml( $site, $json ) {
 		set_time_limit( 0 );
-		\WP_CLI::line( 'Saving... ' . $json['content_file'] );
-		$response_file     = wp_remote_get( $json['content_file'] );
-		$content_file_path = $this->content_importer->save_xhr_return_path( wp_remote_retrieve_body( $response_file ) );
+		$content_file = Api_Request::localize_url( isset( $json['content_file'] ) ? $json['content_file'] : '' );
+		\WP_CLI::line( 'Saving... ' . $content_file );
+		$content           = $this->get_api_body( $content_file, 'Cannot get the content file.' );
+		$content_file_path = $this->content_importer->save_xhr_return_path( $content );
 		\WP_CLI::line( 'Saved content file in ' . $content_file_path );
 
 		return $content_file_path;
@@ -398,18 +406,35 @@ class WP_Cli {
 	 * @return array
 	 */
 	private function get_starter_site_json( $site ) {
-		$request       = wp_remote_get( $site['url'] . 'wp-json/ti-demo-data/data' );
-		$response_code = wp_remote_retrieve_response_code( $request );
-		if ( $response_code !== 200 || empty( $request['body'] ) || ! isset( $request['body'] ) ) {
-			\WP_CLI::warning( 'Cannot get site json data.' );
+		$address = ! empty( $site['remote_url'] ) ? $site['remote_url'] : ( isset( $site['url'] ) ? $site['url'] : '' );
+		$json    = json_decode( $this->get_api_body( Api_Request::localize_url( trailingslashit( $address ) . 'wp-json/ti-demo-data/data' ), 'Cannot get site json data.' ), true );
+		if ( ! is_array( $json ) ) {
+			\WP_CLI::error( 'Cannot get site json data.' );
 		}
 
-		$json = json_decode( $request['body'], true );
-
 		return $json;
+	}
+
+	/**
+	 * Get the body of a starter sites API URL, ending the command when the request fails.
+	 *
+	 * @param mixed  $url           The URL.
+	 * @param string $error_message The message shown when the request fails.
+	 *
+	 * @return string
+	 */
+	private function get_api_body( $url, $error_message ) {
+		$response = Api_Request::get( $url );
+		if ( is_wp_error( $response ) ) {
+			\WP_CLI::error( $error_message . ' ' . $response->get_error_message() );
+		}
+		if ( (int) wp_remote_retrieve_response_code( $response ) !== 200 ) {
+			\WP_CLI::error( $error_message );
+		}
+
+		return wp_remote_retrieve_body( $response );
 	}
 }
 
 $ti_ob_cli = new WP_Cli();
 $ti_ob_cli->load_commands();
-

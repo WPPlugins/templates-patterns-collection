@@ -4,21 +4,21 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee
+class ComposerStaticInit7eebf705fa524d237e04bd26842e4108
 {
     public static $files = array (
         '50f1a0479b2a5847c529d784c54cebe2' => __DIR__ . '/..' . '/codeinwp/themeisle-sdk/load.php',
     );
 
     public static $prefixLengthsPsr4 = array (
-        'T' => 
+        'T' =>
         array (
             'TIOB\\' => 5,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'TIOB\\' => 
+        'TIOB\\' =>
         array (
             0 => __DIR__ . '/../..' . '/includes',
         ),
@@ -26,18 +26,25 @@ class ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'TIOB\\Abilities\\Starter_Sites' => __DIR__ . '/../..' . '/includes/Abilities/Starter_Sites.php',
         'TIOB\\Admin' => __DIR__ . '/../..' . '/includes/Admin.php',
         'TIOB\\Editor' => __DIR__ . '/../..' . '/includes/Editor.php',
         'TIOB\\Elementor' => __DIR__ . '/../..' . '/includes/Elementor.php',
         'TIOB\\Importers\\Cleanup\\Active_State' => __DIR__ . '/../..' . '/includes/Importers/Cleanup/Active_State.php',
         'TIOB\\Importers\\Cleanup\\Manager' => __DIR__ . '/../..' . '/includes/Importers/Cleanup/Manager.php',
         'TIOB\\Importers\\Content_Importer' => __DIR__ . '/../..' . '/includes/Importers/Content_Importer.php',
+        'TIOB\\Importers\\Helpers\\Address_Pin' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Address_Pin.php',
+        'TIOB\\Importers\\Helpers\\Api_Request' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Api_Request.php',
         'TIOB\\Importers\\Helpers\\Helper' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Helper.php',
         'TIOB\\Importers\\Helpers\\Importer_Alterator' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Importer_Alterator.php',
+        'TIOB\\Importers\\Helpers\\Pinned_Requests' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Pinned_Requests.php',
         'TIOB\\Importers\\Helpers\\Quiet_Skin' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Quiet_Skin.php',
         'TIOB\\Importers\\Helpers\\Quiet_Skin_Legacy' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Quiet_Skin_Legacy.php',
+        'TIOB\\Importers\\Helpers\\Safe_Unserializer' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Safe_Unserializer.php',
+        'TIOB\\Importers\\Helpers\\Slug_Mapping' => __DIR__ . '/../..' . '/includes/Importers/Helpers/Slug_Mapping.php',
         'TIOB\\Importers\\Plugin_Importer' => __DIR__ . '/../..' . '/includes/Importers/Plugin_Importer.php',
         'TIOB\\Importers\\Theme_Mods_Importer' => __DIR__ . '/../..' . '/includes/Importers/Theme_Mods_Importer.php',
+        'TIOB\\Importers\\WP\\Atomic_Wind_Meta_Handler' => __DIR__ . '/../..' . '/includes/Importers/WP/Atomic_Wind_Meta_Handler.php',
         'TIOB\\Importers\\WP\\Beaver_Data_Fix' => __DIR__ . '/../..' . '/includes/Importers/WP/Beaver_Data_Fix.php',
         'TIOB\\Importers\\WP\\Beaver_ParserXML' => __DIR__ . '/../..' . '/includes/Importers/WP/Beaver_ParserXML.php',
         'TIOB\\Importers\\WP\\Elementor_Meta_Handler' => __DIR__ . '/../..' . '/includes/Importers/WP/Elementor_Meta_Handler.php',
@@ -52,6 +59,7 @@ class ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee
         'TIOB\\Main' => __DIR__ . '/../..' . '/includes/Main.php',
         'TIOB\\Rest_Server' => __DIR__ . '/../..' . '/includes/Rest_Server.php',
         'TIOB\\Sites_Listing' => __DIR__ . '/../..' . '/includes/Sites_Listing.php',
+        'TIOB\\Starter_Ranking' => __DIR__ . '/../..' . '/includes/Starter_Ranking.php',
         'TIOB\\TI_Beaver' => __DIR__ . '/../..' . '/includes/TI_Beaver.php',
         'TIOB\\WP_Cli' => __DIR__ . '/../..' . '/includes/WP_Cli.php',
         'TIOB\\White_Label_Config' => __DIR__ . '/../..' . '/includes/White_Label_Config.php',
@@ -60,9 +68,9 @@ class ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInita96e477ada73df1adc8a5bc7302b23ee::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit7eebf705fa524d237e04bd26842e4108::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit7eebf705fa524d237e04bd26842e4108::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit7eebf705fa524d237e04bd26842e4108::$classMap;
 
         }, null, ClassLoader::class);
     }

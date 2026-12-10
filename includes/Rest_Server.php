@@ -138,6 +138,87 @@ class Rest_Server {
 				},
 			)
 		);
+
+		register_rest_route(
+			Main::API_ROOT,
+			'/starter_order',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_starter_order' ),
+				'args'                => array(
+					'builder' => array(
+						'type'     => 'string',
+						'required' => false,
+					),
+				),
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+			)
+		);
+
+		register_rest_route(
+			Main::API_ROOT,
+			'/starter_search',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_starter_search' ),
+				'args'                => array(
+					'q'       => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+					'builder' => array(
+						'type'     => 'string',
+						'required' => false,
+					),
+				),
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+			)
+		);
+	}
+
+	/**
+	 * AI semantic search over the starter-site catalog.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function get_starter_search( WP_REST_Request $request ) {
+		$builder = $request->get_param( 'builder' );
+		$builder = ( 'elementor' === $builder ) ? 'elementor' : 'gutenberg';
+		$query   = (string) $request->get_param( 'q' );
+
+		return new WP_REST_Response(
+			array(
+				'success' => true,
+				'builder' => $builder,
+				'order'   => Starter_Ranking::search( $query, $builder ),
+			)
+		);
+	}
+
+	/**
+	 * Return the personalized starter-site order for a builder.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function get_starter_order( WP_REST_Request $request ) {
+		$builder = $request->get_param( 'builder' );
+		$builder = ( 'elementor' === $builder ) ? 'elementor' : 'gutenberg';
+
+		return new WP_REST_Response(
+			array(
+				'success' => true,
+				'builder' => $builder,
+				'order'   => Starter_Ranking::get_order( $builder ),
+			)
+		);
 	}
 
 	public function run_cleanup() {
@@ -228,9 +309,12 @@ class Rest_Server {
 	 * @return WP_REST_Response
 	 */
 	public function run_front_page_migration( WP_REST_Request $request ) {
-		$params = $request->get_json_params();
+		$params   = $request->get_json_params();
+		$template = isset( $params['template'] ) && is_string( $params['template'] ) ? realpath( $params['template'] ) : false;
+		$folder   = realpath( TIOB_PATH . 'migration' );
 
-		if ( ! isset( $params['template'] ) || ! isset( $params['template_name'] ) ) {
+		// Only the migration templates bundled with the plugin can be read.
+		if ( ! isset( $params['template_name'] ) || $template === false || $folder === false || strpos( $template, $folder . DIRECTORY_SEPARATOR ) !== 0 || substr( $template, -5 ) !== '.json' ) {
 			return new WP_REST_Response(
 				array(
 					'data'    => 'ti__ob_rest_err_5',
@@ -241,7 +325,7 @@ class Rest_Server {
 
 		$migrator  = new Zelle_Importer();
 		$old_theme = get_theme_mod( 'ti_prev_theme', 'ti_onboarding_undefined' );
-		$import    = $migrator->import_zelle_frontpage( $params['template'], $old_theme );
+		$import    = $migrator->import_zelle_frontpage( $template, $old_theme );
 
 		if ( is_wp_error( $import ) ) {
 			return new WP_REST_Response(
@@ -368,6 +452,13 @@ class Rest_Server {
 		if ( 'beaver' === $template['template_type'] ) {
 			if ( class_exists( 'FLBuilderModel' ) ) {
 				$response = TI_Beaver::get_template_content( $template['template_id'] );
+
+				if ( ! $response instanceof \stdClass ) {
+					return new \WP_Error(
+						'tiob_invalid_beaver_template',
+						__( 'The Beaver template could not be imported.', 'templates-patterns-collection' )
+					);
+				}
 			}
 
 			$post_id = wp_insert_post(

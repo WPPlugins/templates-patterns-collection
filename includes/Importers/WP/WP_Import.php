@@ -7,6 +7,9 @@ namespace TIOB\Importers\WP;
 
 use TIOB\Importers\Cleanup\Active_State;
 use TIOB\Importers\Helpers\Helper;
+use TIOB\Importers\Helpers\Pinned_Requests;
+use TIOB\Importers\Helpers\Safe_Unserializer;
+use TIOB\Importers\Helpers\Slug_Mapping;
 use TIOB\Logger;
 use WP_Error;
 use WP_Importer;
@@ -125,6 +128,8 @@ class WP_Import extends WP_Importer {
 		$this->tags          = $import_data['tags'];
 		$this->base_url      = esc_url( $import_data['base_url'] );
 		$this->base_blog_url = esc_url( $import_data['base_blog_url'] );
+		Slug_Mapping::register_source_url( $this->base_url );
+		Slug_Mapping::register_source_url( $this->base_blog_url );
 		wp_defer_term_counting( true );
 		wp_defer_comment_counting( true );
 		do_action( 'import_start' );
@@ -352,7 +357,7 @@ class WP_Import extends WP_Importer {
 				continue;
 			}
 			// Export gets meta straight from the DB so could have a serialized string
-			$value = maybe_unserialize( $meta['value'] );
+			$value = Safe_Unserializer::unserialize( $meta['value'] );
 			add_term_meta( $term_id, $key, $value );
 			/**
 			 * Fires after term meta is imported.
@@ -577,13 +582,22 @@ class WP_Import extends WP_Importer {
 					if ( $key ) {
 						// export gets meta straight from the DB so could have a serialized string
 						if ( ! $value ) {
-							$value = maybe_unserialize( $meta['value'] );
+							$value = Safe_Unserializer::unserialize( $meta['value'] );
 						}
 						if ( $key === '_elementor_data' ) {
 							$this->logger->log( 'Filtering elementor meta...', 'progress' );
 							$meta_handler = new Elementor_Meta_Handler( $value, $this->base_blog_url );
-							$meta_handler->filter_meta();
+							// Rewrite before storing and slash the result: update_post_meta() unslashes its input,
+							// and the sanitize filter the handler used to rely on is skipped once Elementor
+							// (>= 4.2.1) registers a per-post-type sanitize callback for this key.
+							$value = wp_slash( $meta_handler->get_processed_value() );
 							$this->logger->log( 'Filtered elementor meta.', 'success' );
+						} else {
+							$value = Slug_Mapping::rewrite_value( $value );
+						}
+						if ( $key === '_atomic_wind_css' ) {
+							$meta_handler = new Atomic_Wind_Meta_Handler( $value );
+							$meta_handler->filter_meta();
 						}
 						if ( in_array(
 							$key,
@@ -670,7 +684,7 @@ class WP_Import extends WP_Importer {
 			$_menu_item_menu_item_parent                           = 0;
 		}
 		// wp_update_nav_menu_item expects CSS classes as a space separated string
-		$_menu_item_classes = maybe_unserialize( $_menu_item_classes );
+		$_menu_item_classes = Safe_Unserializer::unserialize( $_menu_item_classes );
 		if ( is_array( $_menu_item_classes ) ) {
 			$_menu_item_classes = implode( ' ', $_menu_item_classes );
 		}
@@ -691,12 +705,15 @@ class WP_Import extends WP_Importer {
 		);
 		$args     = apply_filters( 'wp_import_nav_menu_item_args', $args, $this->base_blog_url );
 		$existing = wp_get_nav_menu_items( $menu_id );
-		foreach ( $existing as $existing_item ) {
-			if ( $args['menu-item-url'] === $existing_item->url && trim( $args['menu-item-title'] ) === $existing_item->title ) {
-				$this->logger->log( 'Menu item already exists.', 'success' );
-
-				return;
+		foreach ( is_array( $existing ) ? $existing : array() as $existing_item ) {
+			if ( ! $this->is_same_menu_item( $args, $existing_item ) ) {
+				continue;
 			}
+			$this->logger->log( 'Menu item already exists.', 'success' );
+			// Map the source item onto the existing one so its children keep their parent.
+			$this->processed_menu_items[ intval( $item['post_id'] ) ] = (int) $existing_item->ID;
+
+			return;
 		}
 
 		$id = wp_update_nav_menu_item( $menu_id, 0, $args );
@@ -707,6 +724,37 @@ class WP_Import extends WP_Importer {
 			$this->processed_menu_items[ intval( $item['post_id'] ) ] = (int) $id;
 		}
 		$this->logger->log( 'Processed single menu item.', 'success' );
+	}
+
+	/**
+	 * Check whether a menu item equivalent to the one being imported already exists.
+	 *
+	 * Page, post and term backed items carry an empty `_menu_item_url` in the export, while the
+	 * existing menu object exposes the resolved permalink, so those are matched on the linked
+	 * object instead of the URL. Their title is only compared when the export provides one;
+	 * an empty title means the item inherits the linked object's title.
+	 *
+	 * @param array   $args          Arguments prepared for wp_update_nav_menu_item().
+	 * @param WP_Post $existing_item Existing menu item as returned by wp_get_nav_menu_items().
+	 *
+	 * @return bool
+	 */
+	private function is_same_menu_item( $args, $existing_item ) {
+		if ( $args['menu-item-type'] !== $existing_item->type ) {
+			return false;
+		}
+
+		$title = trim( $args['menu-item-title'] );
+
+		if ( in_array( $args['menu-item-type'], array( 'post_type', 'taxonomy', 'post_type_archive' ), true ) ) {
+			if ( '' !== $title && $title !== $existing_item->title ) {
+				return false;
+			}
+
+			return $args['menu-item-object'] === $existing_item->object && intval( $args['menu-item-object-id'] ) === intval( $existing_item->object_id );
+		}
+
+		return $args['menu-item-url'] === $existing_item->url && $title === $existing_item->title;
 	}
 
 	/**
@@ -778,14 +826,7 @@ class WP_Import extends WP_Importer {
 			return new WP_Error( 'upload_dir_error', $upload['error'] );
 		}
 		// fetch the remote url and write it to the placeholder file
-		$remote_response = wp_safe_remote_get(
-			$url,
-			array(
-				'timeout'  => 300,
-				'stream'   => true,
-				'filename' => $upload['file'],
-			)
-		);
+		$remote_response = $this->download_to_file( $url, $upload['file'] );
 		$headers         = wp_remote_retrieve_headers( $remote_response );
 		// request failed
 		if ( ! $headers ) {
@@ -838,6 +879,31 @@ class WP_Import extends WP_Importer {
 		$this->logger->log( 'Fetched remote attachment.', 'success' );
 
 		return $upload;
+	}
+
+	/**
+	 * Download an attachment into a file, connecting only to the public addresses its host and redirects resolve to.
+	 *
+	 * @param string $url  The attachment URL.
+	 * @param string $file The file to write to.
+	 *
+	 * @return array<string, mixed>|WP_Error The response, or an error when an address is not public or cannot be pinned.
+	 */
+	private function download_to_file( $url, $file ) {
+		$pinned_requests = new Pinned_Requests();
+		$pinned_requests->start();
+		try {
+			return wp_safe_remote_get(
+				$url,
+				array(
+					'timeout'  => 300,
+					'stream'   => true,
+					'filename' => $file,
+				)
+			);
+		} finally {
+			$pinned_requests->stop();
+		}
 	}
 
 	/**

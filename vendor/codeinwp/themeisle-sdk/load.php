@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	return;
 }
 // Current SDK version and path.
-$themeisle_sdk_version = '3.3.6';
+$themeisle_sdk_version = '3.3.75';
 $themeisle_sdk_path    = dirname( __FILE__ );
 
 global $themeisle_sdk_max_version;
@@ -72,6 +72,85 @@ if ( ! function_exists( 'themeisle_sdk_load_latest' ) ) :
 endif;
 add_action( 'init', 'themeisle_sdk_load_latest' );
 
+if ( ! function_exists( 'themeisle_sdk_crash_sentinel' ) ) :
+	/**
+	 * Early crash sentinel: minimal shutdown-time capture of fatal errors
+	 * originating from a registered ThemeIsle product directory.
+	 *
+	 * Runs only when the full crash reporter module never registered (e.g. the
+	 * fatal happened during plugin bootstrap, before the SDK loaded on init).
+	 * Stores one raw record locally; the module sanitizes and adopts it on the
+	 * next normal load. Never outputs, never exits, fails silently.
+	 *
+	 * Must stay parseable on PHP 5.4, like the rest of this file.
+	 */
+	function themeisle_sdk_crash_sentinel() {
+		if ( defined( 'THEMEISLE_SDK_CRASH_HANDLER' ) ) {
+			return;
+		}
+		if ( defined( 'WP_SANDBOX_SCRAPING' ) && WP_SANDBOX_SCRAPING ) {
+			return;
+		}
+		if ( ! function_exists( 'apply_filters' ) || ! function_exists( 'get_option' ) || ! function_exists( 'update_option' ) || ! function_exists( 'add_option' ) ) {
+			return;
+		}
+		$error = error_get_last();
+		if ( empty( $error ) || ! isset( $error['type'] ) || ! in_array( (int) $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR ), true ) ) {
+			return;
+		}
+		$error_file = isset( $error['file'] ) ? str_replace( '\\', '/', (string) $error['file'] ) : '';
+		if ( '' === $error_file ) {
+			return;
+		}
+		$products = apply_filters( 'themeisle_sdk_products', array() );
+		if ( empty( $products ) || ! is_array( $products ) ) {
+			return;
+		}
+		foreach ( $products as $basefile ) {
+			$product_dir = rtrim( str_replace( '\\', '/', dirname( (string) $basefile ) ), '/' ) . '/';
+			if ( '/' === $product_dir || 0 !== strpos( $error_file, $product_dir ) ) {
+				continue;
+			}
+			$key    = str_replace( '-', '_', strtolower( trim( basename( $product_dir ) ) ) );
+			$option = $key . '_crash_data';
+			$data   = get_option( $option, array() );
+			if ( ! is_array( $data ) ) {
+				$data = array();
+			}
+			if ( ! isset( $data['raw'] ) || ! is_array( $data['raw'] ) ) {
+				$data['raw'] = array();
+			}
+			if ( count( $data['raw'] ) >= 3 ) {
+				return;
+			}
+			foreach ( $data['raw'] as $record ) {
+				if ( isset( $record['file'] ) && isset( $record['line'] ) && $record['file'] === $error_file && (int) $record['line'] === (int) $error['line'] ) {
+					return;
+				}
+			}
+			$data['raw'][] = array(
+				'type'    => (int) $error['type'],
+				'message' => substr( isset( $error['message'] ) ? (string) $error['message'] : '', 0, 2000 ),
+				'file'    => $error_file,
+				'line'    => isset( $error['line'] ) ? (int) $error['line'] : 0,
+				'time'    => time(),
+			);
+			if ( false === get_option( $option, false ) ) {
+				add_option( $option, $data, '', 'no' );
+			} else {
+				update_option( $option, $data );
+			}
+
+			return;
+		}
+	}
+endif;
+
+if ( empty( $GLOBALS['themeisle_sdk_crash_sentinel'] ) ) {
+	$GLOBALS['themeisle_sdk_crash_sentinel'] = true;
+	register_shutdown_function( 'themeisle_sdk_crash_sentinel' );
+}
+
 if ( ! function_exists( 'tsdk_utmify' ) ) {
 	/**
 	 * Utmify a link.
@@ -90,8 +169,9 @@ if ( ! function_exists( 'tsdk_utmify' ) ) {
 			$current_page = isset( $screen->id ) ? $screen->id : ( ( $screen === null ) ? 'non-admin' : $screen );
 			$current_page = sanitize_key( str_replace( '.php', '', $current_page ) );
 		}
-		$location = $location === null ? $current_page : $location;
-		$content  = sanitize_key(
+		$location        = $location === null ? $current_page : $location;
+		$is_upgrade_url  = strpos( $url, '/upgrade' ) !== false;
+		$content         = sanitize_key(
 			trim(
 				str_replace(
 					[
@@ -102,22 +182,47 @@ if ( ! function_exists( 'tsdk_utmify' ) ) {
 						'/upgrade',
 					],
 					'',
-					$url 
+					$url
 				),
-				'/' 
-			) 
+				'/'
+			)
 		);
-		return esc_url_raw(
+		$filter_key      = sanitize_key( $content );
+		$url_args        = [
+			'utm_source'   => 'wpadmin',
+			'utm_medium'   => $location,
+			'utm_campaign' => $area,
+			'utm_content'  => $content,
+		];
+		$query_arguments = apply_filters( 'tsdk_utmify_' . $filter_key, $url_args, $url );
+		$utmify_url      = esc_url_raw(
 			add_query_arg(
-				[
-					'utm_source'   => 'wpadmin',
-					'utm_medium'   => $location,
-					'utm_campaign' => $area,
-					'utm_content'  => $content,
-				],
-				$url 
-			) 
+				$query_arguments,
+				$url
+			)
 		);
+
+		/**
+		 * Check if there is an affiliate URL for this upgrade link, if so use it.
+		 */
+		if ( $is_upgrade_url ) {
+			$option_content_key         = str_replace( '-', '_', $filter_key );
+			$theme_upgrade_option_name  = 'themeisle_af_' . $option_content_key . '_themes_upgrade';
+			$plugin_upgrade_option_name = 'themeisle_af_' . $option_content_key . '_plugins_upgrade';
+
+			$theme_option_url = get_option( $theme_upgrade_option_name, false );
+			if ( ! empty( $theme_option_url ) ) {
+				$utmify_url = esc_url_raw( $theme_option_url );
+			}
+			$plugin_option_url = get_option( $plugin_upgrade_option_name, false );
+			if ( ! empty( $plugin_option_url ) ) {
+				$utmify_url = esc_url_raw( $plugin_option_url );
+			}
+		}
+
+
+
+		return apply_filters( 'tsdk_utmify_url_' . $filter_key, $utmify_url, $url );
 	}
 
 	add_filter( 'tsdk_utmify', 'tsdk_utmify', 10, 3 );
@@ -171,6 +276,53 @@ if ( ! function_exists( 'tsdk_lkey' ) ) {
 	 */
 	function tsdk_lkey( $file ) {
 		return \ThemeisleSDK\Modules\Licenser::key( $file );
+	}
+}
+
+if ( ! function_exists( 'tsdk_translate_link' ) ) {
+
+	/**
+	 * Function to translate a link based on the current language.
+	 *
+	 * @param string                          $url URL to translate.
+	 * @param string{'path'|'query'|'domain'} $type Type of localization. Supports path, query and domain.
+	 * @param array                           $available_languages Available language to choose from.
+	 *
+	 * @return string
+	 */
+	function tsdk_translate_link(
+		$url, $type = 'path', $available_languages = [
+			'de_DE'        => 'de',
+			'de_DE_formal' => 'de',
+			'es_ES'        => 'es',
+			'fr_FR'        => 'fr',
+			'it_IT'        => 'it',
+			'ja'           => 'ja',
+			'nl_NL'        => 'nl',
+			'nl_NL_formal' => 'nl',
+			'ro_RO'        => 'ro',
+		]
+	) {
+		$language = get_user_locale();
+		if ( ! isset( $available_languages[ $language ] ) ) {
+			return $url;
+		}
+		$code = $available_languages[ $language ];
+		// We asume that false is based on query and add the code via query arg.
+		if ( $type === 'query' ) {
+			return add_query_arg( 'lang', $code, $url );
+		}
+
+		$parsed_url = wp_parse_url( $url );
+		// we replace the domain here based on the localized one.
+		if ( $type === 'domain' ) {
+			return $parsed_url['scheme'] . '://' . $code . ( isset( $parsed_url['path'] ) ? $parsed_url['path'] : '' ) . ( isset( $parsed_url['query'] ) ? '?' . $parsed_url['query'] : '' ) . ( isset( $parsed_url['fragment'] ) ? '#' . $parsed_url['fragment'] : '' );
+		}
+		// default is the path based approach.
+		$new_path = isset( $parsed_url['path'] ) ? "/$code" . $parsed_url['path'] : "/$code";
+
+		return $parsed_url['scheme'] . '://' . $parsed_url['host'] . $new_path . ( isset( $parsed_url['query'] ) ? '?' . $parsed_url['query'] : '' ) . ( isset( $parsed_url['fragment'] ) ? '#' . $parsed_url['fragment'] : '' );
+
 	}
 }
 if ( ! function_exists( 'tsdk_support_link' ) ) {

@@ -4,6 +4,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { stringifyUrl } from 'query-string';
 import { v4 as uuidv4 } from 'uuid';
 import { models, loadPromise } from '@wordpress/api';
+import { cleanTemplateContent, hasTemplatesCloudAccess } from '../../../../shared/utils';
 
 export const changeOption = ( option, value ) => {
 	const model = new models.Settings( {
@@ -23,16 +24,24 @@ export const changeOption = ( option, value ) => {
 
 export const fetchOptions = () => {
 	let settings;
-	return loadPromise.then(() => {
+	return loadPromise.then( () => {
 		settings = new models.Settings();
 		return settings.fetch();
-	});
+	} );
 };
 
 export const fetchLibrary = async (
 	premade = false,
 	additionalParams = {}
 ) => {
+	console.warn( {additionalParams} );
+
+	// if ( additionalParams?.type ) {
+	// 	if ( Array.isArray( additionalParams.type ) ) {
+	// 		additionalParams.type = additionalParams.type.join( ','	);
+	// 	}
+	// }
+
 	const url = stringifyUrl( {
 		url: tiobDash.endpoint + ( premade ? 'page-templates' : 'templates' ),
 		query: {
@@ -40,7 +49,8 @@ export const fetchLibrary = async (
 			...tiobDash.params,
 			...additionalParams,
 		},
-	} );
+	}, { arrayFormat: 'bracket' } );
+	console.log( {url} );
 
 	try {
 		const response = await apiFetch( {
@@ -68,6 +78,31 @@ export const fetchLibrary = async (
 			return { success: false, message: error.message };
 		}
 	}
+};
+
+/**
+ * Validate a license key against the licensing API.
+ *
+ * @param {string} licenseKey The license key to check.
+ * @return {Promise<Object>} `{ success, status, license, message }`.
+ */
+export const licenseCheck = async ( licenseKey ) => {
+	const { success, templates: license, message } =
+		( await fetchLibrary( false, {
+			license_id: licenseKey,
+			license_check: 1,
+		} ) ) || {};
+
+	if ( ! success || ! hasTemplatesCloudAccess( license ) ) {
+		return {
+			success: false,
+			status: 'invalid',
+			license,
+			message,
+		};
+	}
+
+	return { success: true, status: 'valid', license };
 };
 
 export const updateTemplate = async ( id, name ) => {
@@ -143,14 +178,17 @@ export const deleteTemplate = async ( id ) => {
 };
 
 export const fetchBulkData = async ( templates ) => {
-	const url = stringifyUrl( {
-		url: `${ tiobDash.endpoint }templates/bulk-import`,
-		query: {
-			templates,
-			cache: localStorage.getItem( 'tpcCacheBuster' ),
-			...tiobDash.params,
+	const url = stringifyUrl(
+		{
+			url: `${ tiobDash.endpoint }templates/bulk-import`,
+			query: {
+				templates,
+				cache: localStorage.getItem( 'tpcCacheBuster' ),
+				...tiobDash.params,
+			},
 		},
-	}, {arrayFormat: 'index'} );
+		{ arrayFormat: 'index' }
+	);
 
 	try {
 		const response = await apiFetch( { url, method: 'GET', parse: false } );
@@ -163,6 +201,17 @@ export const fetchBulkData = async ( templates ) => {
 
 			if ( data.message ) {
 				return { success: false, message: data.message };
+			}
+
+			if ( Array.isArray( data ) ) {
+				data.forEach( ( template ) => {
+					cleanTemplateContent( template, ( element ) => {
+						// Remove imported images ID since they are not available on the current site via Media Library.
+						delete element?.settings?.image?.id;
+						delete element?.settings?.background_image?.id;
+						delete element?.settings?.background_overlay_image?.id;
+					} );
+				} );
 			}
 
 			return { success: true, templates: data };

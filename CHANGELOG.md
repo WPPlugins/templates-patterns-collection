@@ -1,3 +1,210 @@
+##### [Version 1.4.10](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.9...v1.4.10) (2026-12-09)
+
+- Enhanced security
+- Updated dependencies
+
+##### [Version 1.4.9](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.8...v1.4.9) (2026-11-13)
+
+- Enhanced security
+- Updated dependencies
+
+##### [Version 1.4.8](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.7...v1.4.8) (2026-11-05)
+
+- Fixed starter site import failing when PHP dom extension is missing.
+- Updated dependencies
+
+##### [Version 1.4.7](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.6...v1.4.7) (2026-10-22)
+
+- Fixed untranslated labels in the Gutenberg, Elementor, and Beaver Builder template libraries.
+- Fixed starter site imports failing on slow connections.
+- Fixed required plugin checkboxes staying selected with a Required label.
+- Updated dependencies
+
+##### [Version 1.4.6](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.5...v1.4.6) (2026-09-30)
+
+- Added AI agent support: let AI assistants browse and import starter sites for you.
+
+##### [Version 1.4.5](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.4...v1.4.5) (2026-09-23)
+
+- Fixed admin crashes with older Neve theme versions.
+- Fixed onboarding crashes when Google font lists contain fewer than five families.
+- Fixed Zelle front-page migration when Elementor cannot import the template.
+- Fixed broken layouts and demo-site links in imported Elementor pages.
+- Fixed starter-site imports adding duplicate page links to existing menus.
+- Updated dependencies
+
+##### [Version 1.4.4](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.3...v1.4.4) (2026-08-12)
+
+- Improved license activation to show a clear notice when a license plan does not include Templates Cloud.
+
+##### [Version 1.4.3](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.2...v1.4.3) (2026-08-04)
+
+- Fixed an issue where the starter sites list rewrote its cache during routine requests instead of reusing it, adding unnecessary work on page loads.
+- Improved the starter site search so results appear more responsively and better match what you type.
+
+##### [Version 1.4.2](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.1...v1.4.2) (2026-07-22)
+
+- Fixed a fatal error that could occur during site import when the import file was missing or empty; a clear error message is now shown instead.
+
+##### [Version 1.4.1](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.4.0...v1.4.1) (2026-07-10)
+
+- Improve caching in site listing
+- Fix decoding of HTML entities in site listing
+
+#### [Version 1.4.0](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.3.0...v1.4.0) (2026-06-23)
+
+> Things are getting better every day. 🚀
+- Improve Starter Sites Onboarding Layout and Discovery
+- Add a Four-Column Starter Sites Grid on Larger Screens
+- Refine Onboarding Banners and Upgrade Messaging
+- Improve Starter Site Color Variant Preview and Filtering
+- Use Site Title to Improve Starter Site Ranking and Search
+- Improve Starter Sites Onboarding Layout and Discovery
+- Add a Four-Column Starter Sites Grid on Larger Screens
+- Refine Onboarding Banners and Upgrade Messaging
+- Improve Starter Site Color Variant Preview and Filtering
+- Use Site Title to Improve Starter Site Ranking and Search
+- Starter sites now show 4 per row on laptop and desktop, so you can see more designs at a glance.
+- Tidier library: the promotional banner is replaced with a subtle subtitle, and the upgrade prompt is smaller with clearer wording.
+- Color variants: select a color to preview every matching starter site in that palette; sites with a single palette no longer show an empty color control.
+- Smarter results: your site title is now used to better order and search the starter-sites library.
+- Performance improvements for Starter Site wizard.
+
+#### [Version 1.3.0](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.29...v1.3.0) (2026-06-18)
+
+- Starter Sites: redesigned, AI-powered experience - A faster, smarter way to find the right starting point, with sites shown right away, personalized ordering, improved natural-language search, and infinite scroll.
+
+##### [Version 1.2.29](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.28...v1.2.29) (2026-05-21)
+
+- Updated dependencies
+- Enhanced the onboarding experience.
+- Added 100+ new starter sites.
+
+##### [Version 1.2.28](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.27...v1.2.28) (2026-05-07)
+
+- Source font pairings from the website on demo import
+- Update dependencies
+
+##### [Version 1.2.27](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.26...v1.2.27) (2026-04-23)
+
+- Menus and widgets are now matched more reliably, reducing the chance of things breaking or linking incorrectly. 
+- Updated dependencies
+
+##### [Version 1.2.26](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.25...v1.2.26) (2026-03-31)
+
+ * Added the `Slug_Mapping` helper and integrated its usage throughout the importers to register source URLs, rewrite links, and maintain a mapping from old to new slugs for pages, widgets, theme mods, and meta values. This ensures all references are consistently updated during import. 
+* Added a new `Atomic_Wind_Meta_Handler` class to preserve and correctly handle Atomic Wind CSS meta values  during import
+
+##### [Version 1.2.25](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.24...v1.2.25) (2026-03-19)
+
+- Fixed issue with Marketing starter site import
+
+##### [Version 1.2.24](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.23...v1.2.24) (2025-09-05)
+
+- Updated dependencies
+
+##### [Version 1.2.23](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.22...v1.2.23) (2025-06-05)
+
+- Integration for Masteriyo plugin
+
+##### [Version 1.2.22](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.21...v1.2.22) (2025-05-30)
+
+- Updated dependencies
+
+##### [Version 1.2.21](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.20...v1.2.21) (2025-05-22)
+
+- Updated dependencies
+- Ensure sites that can't be imported in current context are marked properly
+- Fixed php deprecation warning with PHP 8.2 and above
+
+##### [Version 1.2.20](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.19...v1.2.20) (2025-04-16)
+
+- Updated dependencies
+
+##### [Version 1.2.19](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.18...v1.2.19) (2025-02-05)
+
+- Fix language pack loading
+- Fix onboarding layout overflow and responsiveness
+
+##### [Version 1.2.18](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.17...v1.2.18) (2025-01-30)
+
+- New Onboarding experience
+- Remove legacy notice for the Neve theme
+
+##### [Version 1.2.17](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.16...v1.2.17) (2024-12-16)
+
+- fix translation loading for javascript files
+
+##### [Version 1.2.16](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.15...v1.2.16) (2024-12-04)
+
+- Codebase changes.
+
+##### [Version 1.2.15](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.14...v1.2.15) (2024-11-29)
+
+- Starter Sites Improvements
+
+##### [Version 1.2.14](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.13...v1.2.14) (2024-11-28)
+
+- remove legacy Page Templates functionality
+- remove Template Cloud functionality for new users & users who weren't using the feature
+- we have launched a dedicated Templates Cloud plugin that offers advanced permission controls and additional features. which you can try from your Themeisle account
+- if you already have templates saved in the cloud, you can still use them in this plugin if you already have a license key set up
+
+##### [Version 1.2.13](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.12...v1.2.13) (2024-11-12)
+
+- Updated dependencies
+
+##### [Version 1.2.12](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.11...v1.2.12) (2024-11-05)
+
+- Add more translatable strings for improved localization
+- Update internal dependencies
+- Add more translatable strings for improved localization
+- Update internal dependencies
+
+##### [Version 1.2.11](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.10...v1.2.11) (2024-09-25)
+
+- Onboarding wizard changes.
+
+##### [Version 1.2.10](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.9...v1.2.10) (2024-07-18)
+
+- Fixed Navigation block error
+- Fixed Starter Sites loading and the problem with saving in the template cloud
+
+##### [Version 1.2.9](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.8...v1.2.9) (2024-04-17)
+
+### Improvements
+- **Updated internal dependencies:** Enhanced performance and security.
+
+##### [Version 1.2.8](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.7...v1.2.8) (2024-04-03)
+
+### Improvements
+- Added compatibility for importing templates of Full Site Editing (FSE) themes.
+- Updated internal dependencies for better performance and stability.
+
+##### [Version 1.2.7](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.6...v1.2.7) (2024-02-23)
+
+### Fixes
+- Text improvements
+- Updated dependencies
+
+##### [Version 1.2.6](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.5...v1.2.6) (2024-01-11)
+
+### New Features
+- **New button** to import a TPC template directly into a post, page, or custom layout
+
+### Improvements
+- **Updated dependencies**
+
+### Bug Fixes
+- **Fixed Elementor content** on template import.
+- **Fixed typo** in onboarding text.
+
+##### [Version 1.2.5](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.4...v1.2.5) (2023-10-26)
+
+### Improvements
+- **Enhance code quality**: Elevated the code quality for the recently introduced onboarding feature
+- **Fine-tune development processes and rectify minor issues**: Integrated the PHPStan tool to fine-tune the development workflow, proactively preventing potential code errors
+
 ##### [Version 1.2.4](https://github.com/Codeinwp/templates-patterns-collection/compare/v1.2.3...v1.2.4) (2023-10-17)
 
 ### Bug Fixes

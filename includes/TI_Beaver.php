@@ -48,6 +48,20 @@ class TI_Beaver extends FLBuilderModule {
 	}
 
 	/**
+	 * Register the module script with its translations.
+	 *
+	 * Beaver calls this right before enqueueing the scripts added with add_js().
+	 *
+	 * @return void
+	 */
+	public function enqueue_scripts() {
+		list( $src, $deps, $ver, $in_footer ) = $this->js['ti-tpc-beaver'];
+
+		wp_register_script( 'ti-tpc-beaver', $src, $deps, $ver, $in_footer );
+		wp_set_script_translations( 'ti-tpc-beaver', 'templates-patterns-collection' );
+	}
+
+	/**
 	 * Get position of node.
 	 */
 	static public function get_position( $node ) {
@@ -100,6 +114,7 @@ class TI_Beaver extends FLBuilderModule {
 
 			// Merge and update the layout data.
 			$data = array_merge( $layout_data, $response->nodes );
+
 			FLBuilderModel::update_layout_data( $data );
 
 			// Merge and update the layout settings.
@@ -133,6 +148,9 @@ class TI_Beaver extends FLBuilderModule {
 
 	/**
 	 * Get template content by ID.
+	 *
+	 * @param string $template_id Template ID.
+	 * @return \stdClass|false Decoded Beaver layout, or false when the data is invalid.
 	 */
 	static public function get_template_content( $template_id ) {
 		$url = add_query_arg(
@@ -151,9 +169,21 @@ class TI_Beaver extends FLBuilderModule {
 		if ( isset( $response['message'] ) ) {
 			return wp_send_json_error( $response['message'] );
 		}
+		if ( ! is_string( $response ) ) {
+			return false;
+		}
 
 		$response = self::serialize_corrector( $response );
-		$response = unserialize( $response );
+		$response = @unserialize(
+			$response,
+			array(
+				'allowed_classes' => array( 'stdClass' ),
+			)
+		);
+
+		if ( ! $response instanceof \stdClass ) {
+			return false;
+		}
 
 		return $response;
 	}
@@ -163,7 +193,14 @@ class TI_Beaver extends FLBuilderModule {
 	 */
 	static public function serialize_corrector( $serialized_string ) {
 		// at first, check if "fixing" is really needed at all. After that, security checkup.
-		if ( @unserialize( $serialized_string ) !== true && preg_match( '/^[aOs]:/', $serialized_string ) ) {
+		$decoded = @unserialize(
+			$serialized_string,
+			array(
+				'allowed_classes' => false,
+			)
+		);
+
+		if ( false === $decoded && preg_match( '/^[aOs]:/', $serialized_string ) ) {
 			$serialized_string = preg_replace_callback(
 				'/s\:(\d+)\:\"(.*?)\";/s',
 				function ( $matches ) {
@@ -303,7 +340,7 @@ class TI_Beaver extends FLBuilderModule {
 			$url,
 			array(
 				'headers' => array(
-					'Authorization' => 'Bearer ' . isset( $bearer['bearer'] ) ? $bearer['bearer'] : '',
+					'Authorization' => 'Bearer ' . ( ! empty( $bearer['bearer'] ) && is_string( $bearer['bearer'] ) ? $bearer['bearer'] : '' ),
 				),
 			)
 		);
@@ -403,7 +440,11 @@ class TI_Beaver extends FLBuilderModule {
 					),
 					'actions'        => array(
 						'sync'     => __( 'Sync Library', 'templates-patterns-collection' ),
-						'save'     => sprintf( __( 'Save to %s', 'templates-patterns-collection' ), 'templates-patterns-collection' ),
+						'save'     => sprintf(
+							// translators: %s: templates location.
+							__( 'Save to %s', 'templates-patterns-collection' ),
+							'templates-patterns-collection'
+						),
 						'update'   => __( 'Update', 'templates-patterns-collection' ),
 						'close'    => __( 'Close', 'templates-patterns-collection' ),
 						'edit'     => __( 'Edit', 'templates-patterns-collection' ),
@@ -428,7 +469,11 @@ class TI_Beaver extends FLBuilderModule {
 					),
 					'export'         => array(
 						'save'            => __( 'Save', 'templates-patterns-collection' ),
-						'title'           => sprintf( __( 'Save your page to %s', 'templates-patterns-collection' ), 'Templates Cloud' ),
+						'title'           => sprintf(
+							// translators: %s: Templates Cloud
+							__( 'Save your page to %s', 'templates-patterns-collection' ),
+							'Templates Cloud'
+						),
 						'labelScreenshot' => __( 'Screenshot URL', 'templates-patterns-collection' ),
 						'labelSlug'       => __( 'Site Slug', 'templates-patterns-collection' ),
 						'publish'         => __( 'Publish', 'templates-patterns-collection' ),

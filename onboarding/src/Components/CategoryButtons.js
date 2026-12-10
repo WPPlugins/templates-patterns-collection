@@ -1,26 +1,63 @@
-/* global tiobDash */
-import { compose } from '@wordpress/compose';
-import { withSelect, withDispatch } from '@wordpress/data';
+import { useSelect, useDispatch } from '@wordpress/data';
 import classnames from 'classnames';
-import { track } from '../utils/rest';
+import { useMemo, useEffect } from '@wordpress/element';
 
-const CategoryButtons = ( { category, categories, onClick, style } ) => {
+const CategoryButtons = ( { categories, style } ) => {
+	const data = useSelect( ( select ) => ( {
+		category: select( 'ti-onboarding' ).getCurrentCategory(),
+		sitesMetadata: select( 'ti-onboarding' ).getSites(),
+		editor: select( 'ti-onboarding' ).getCurrentEditor(),
+	} ) );
+
+	const { setCategory } = useDispatch( 'ti-onboarding' );
+
+	const availableCategories = useMemo( () => {
+		return Object.keys( categories )
+			.filter(
+				( key ) =>
+					// Show "All" and "Free" categories after user selection.
+					data.category || ( key !== 'all' && key !== 'free' )
+			)
+			.filter( ( key ) => {
+				// Hide "Free" is there is not free template available on the selected editor.
+				if ( key !== 'free' ) {
+					return true;
+				}
+				return Object.values( data.sitesMetadata.sites?.[ data.editor ] )?.some(
+					( site ) => ! site?.upsell
+				);
+			} );
+	}, [ categories, data.category, data.sitesMetadata, data.editor ] );
+
+	const onClick = ( newCategory ) => {
+		setCategory( newCategory );
+	};
+
+	/**
+	 * Default the category to 'all' when the current category is unavailable.
+	 */
+	useEffect( () => {
+		if ( data.category && ! availableCategories.includes( data.category ) ) {
+			setCategory( 'all' );
+		}
+	}, [ data.category, availableCategories, setCategory ] );
+
 	return (
 		<div className="ob-cat-wrap" style={ style }>
-			{ Object.keys( categories ).map( ( key, index ) => {
+			{ availableCategories.map( ( catSlug ) => {
 				const classes = classnames( {
 					cat: true,
-					[ key ]: true,
-					active: key === category,
+					[ catSlug ]: true,
+					active: catSlug === data.category,
 				} );
 
 				return (
 					<button
 						className={ classes }
-						key={ index }
-						onClick={ () => onClick( key ) }
+						key={ catSlug }
+						onClick={ () => onClick( catSlug ) }
 					>
-						{ categories[ key ] }
+						{ categories[ catSlug ] }
 					</button>
 				);
 			} ) }
@@ -28,43 +65,4 @@ const CategoryButtons = ( { category, categories, onClick, style } ) => {
 	);
 };
 
-export default compose(
-	withSelect( ( select ) => {
-		const {
-			getCurrentCategory,
-			getSearchQuery,
-			getTrackingId,
-			getCurrentStep,
-		} = select( 'ti-onboarding' );
-		return {
-			category: getCurrentCategory(),
-			query: getSearchQuery(),
-			trackingId: getTrackingId(),
-			step: getCurrentStep(),
-		};
-	} ),
-	withDispatch( ( dispatch, { query, trackingId, category, step } ) => {
-		const { setOnboardingStep, setCategory } = dispatch( 'ti-onboarding' );
-		return {
-			onClick: ( newCategory ) => {
-				setCategory( newCategory );
-				if ( step === 1 ) {
-					setOnboardingStep( 2 );
-					const data = {
-						slug: 'neve',
-						license_id: tiobDash.license,
-						site: tiobDash.onboarding.homeUrl || '',
-						search: query,
-						cat: category,
-						step_id: 1,
-						step_status: 'completed',
-					};
-					track( trackingId, data ).catch( ( error ) => {
-						// eslint-disable-next-line no-console
-						console.error( error );
-					} );
-				}
-			},
-		};
-	} )
-)( CategoryButtons );
+export default CategoryButtons;

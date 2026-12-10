@@ -8,6 +8,7 @@
 namespace TIOB;
 
 use TIOB\Importers\Cleanup\Active_State;
+use TIOB\Importers\Helpers\Api_Request;
 
 /**
  * Class Admin
@@ -17,12 +18,22 @@ use TIOB\Importers\Cleanup\Active_State;
 class Admin {
 	use White_Label_Config;
 
+	// TODO: revert this after implementation
+	// const API = 'neve.test/wp-json';
 	const API = 'api.themeisle.com';
 
 	const IMPORTED_TEMPLATES_COUNT_OPT = 'tiob_premade_imported';
 	const FEEDBACK_DISMISSED_OPT       = 'tiob_feedback_dismiss';
 
-	const VISITED_LIBRARY_OPT = 'tiob_library_visited';
+	const TC_REMOVED_KEY          = 'tiob_tc_removed';
+	const TC_NEW_NOTICE_DISMISSED = 'tiob_new_tc_notice_dismissed';
+	const VISITED_LIBRARY_OPT     = 'tiob_library_visited';
+
+	/**
+	 * Docs pages the dashboard links to. Use the final URLs: a redirect drops the UTM parameters.
+	 */
+	const TEMPLATE_CLOUD_DOCS         = 'https://docs.themeisle.com/neve/neve-template-cloud-library';
+	const IMPORT_TROUBLESHOOTING_DOCS = 'https://docs.themeisle.com/neve/starter-sites-library-import-is-not-working';
 
 	/**
 	 * Admin page slug
@@ -61,14 +72,17 @@ class Admin {
 	 */
 	public function init() {
 		License::get_instance();
+
+		$this->maybe_remove_tc();
+
 		add_filter( 'query_vars', array( $this, 'add_onboarding_query_var' ) );
 		add_action( 'after_switch_theme', array( $this, 'get_previous_theme' ) );
 		add_filter( 'neve_dashboard_page_data', array( $this, 'localize_sites_library' ) );
 		add_action( 'admin_menu', array( $this, 'register' ) );
-		add_filter( 'submenu_file', array( $this, 'hide_onboarding' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_filter( 'ti_tpc_editor_data', array( $this, 'add_tpc_editor_data' ), 20 );
 		add_action( 'admin_init', array( $this, 'activation_redirect' ) );
+		add_filter( 'templates_patterns_collection_ai_connect_metadata', array( $this, 'add_ai_connect_metadata' ) );
 
 		$this->setup_white_label();
 
@@ -80,12 +94,112 @@ class Admin {
 
 		add_action( 'wp_ajax_tpc_get_logs', array( $this, 'external_get_logs' ) );
 
+		add_action( 'wp_ajax_dismiss_new_tc_notice', array( $this, 'dismiss_new_tc_notice' ) );
+
 		$this->register_feedback_settings();
 
 		$this->register_prevent_clone_hooks();
 
 		$this->get_font_parings();
 	}
+
+	/**
+	 * Removes template cloud for users that:
+	 * - didn't have a license key yet;
+	 * - have 0 templates saved;
+	 *
+	 * @return void
+	 */
+	public function maybe_remove_tc() {
+		$status = get_option( self::TC_REMOVED_KEY );
+
+		if ( $status !== false ) {
+			return;
+		}
+
+		if ( ! License::has_active_license() ) {
+			update_option( self::TC_REMOVED_KEY, 'yes' );
+
+			return;
+		}
+
+		$license = License::get_instance();
+
+		if ( ! $license->has_any_templates() ) {
+			update_option( self::TC_REMOVED_KEY, 'yes' );
+
+			return;
+		}
+
+		update_option( self::TC_REMOVED_KEY, 'no' );
+	}
+
+
+	/**
+	 * Check if the legacy template cloud is still available.
+	 *
+	 * @return bool
+	 */
+	public static function has_legacy_template_cloud() {
+		return get_option( self::TC_REMOVED_KEY, 'no' ) === 'no';
+	}
+
+	public function dismiss_new_tc_notice() {
+		$response = array(
+			'success' => false,
+			'code'    => 'ti__ob_not_allowed',
+			'message' => 'Not allowed!',
+		);
+
+		if ( ! isset( $_REQUEST['nonce'] ) ) {
+			$this->ensure_ajax_response( $response );
+			return;
+		}
+
+		if ( ! wp_verify_nonce( $_REQUEST['nonce'], 'dismiss_new_tc_notice' ) ) {
+			$this->ensure_ajax_response( $response );
+			return;
+		}
+
+		unset( $response['code'] );
+		unset( $response['message'] );
+
+		update_option( self::TC_NEW_NOTICE_DISMISSED, 'yes' );
+		$this->ensure_ajax_response( $response );
+	}
+
+	/**
+	 * Decide if the business/agency variant of the onboarding promo text should be shown.
+	 *
+	 * @return bool
+	 */
+	private function should_show_business_agency_promo_text() {
+		$license_data = License::get_license_data();
+		$license_key  = isset( $license_data->key ) ? strtolower( trim( (string) $license_data->key ) ) : '';
+		$license_tier = License::get_license_tier( 0 );
+		$raw_tier     = isset( $license_data->tier ) ? absint( $license_data->tier ) : 0;
+		$neve_plan    = $this->neve_license_plan();
+
+		if ( $license_key === '' || $license_key === 'free' ) {
+			return false;
+		}
+
+		if ( ! License::has_active_license() || ! $this->has_valid_addons() ) {
+			return false;
+		}
+
+		if ( -1 !== $neve_plan ) {
+			// The normalized Neve plan uses mapped TPC tiers, where Business and Agency are 2 and 3.
+			return in_array( $neve_plan, array( 2, 3 ), true );
+		}
+
+		if ( in_array( $raw_tier, array( 1, 2, 7, 12, 18 ), true ) ) {
+			return false;
+		}
+
+		return in_array( $license_tier, array( 2, 3 ), true );
+	}
+
 
 	/**
 	 * Register hooks to prevent meta cloning for the templates.
@@ -323,7 +437,16 @@ class Admin {
 		}
 
 		delete_option( 'tpc_maybe_run_onboarding' );
-		wp_safe_redirect( admin_url( 'admin.php?page=neve-onboarding' ) );
+
+		$query_args = array( 'page' => 'neve-onboarding' );
+
+		if ( defined( 'TI_ONBOARDING_DEFAULT_SITE' ) && TI_ONBOARDING_DEFAULT_SITE ) {
+			$query_args['site'] = sanitize_key( TI_ONBOARDING_DEFAULT_SITE );
+		} else {
+			$query_args['show'] = 'welcome';
+		}
+
+		wp_safe_redirect( add_query_arg( $query_args, admin_url( 'admin.php' ) ) );
 		exit();
 	}
 
@@ -332,9 +455,40 @@ class Admin {
 	 *
 	 * @return bool
 	 */
-	private function neve_theme_has_support( $feature ) {
+	private static function neve_theme_has_support( $feature ) {
 		if ( defined( 'NEVE_COMPATIBILITY_FEATURES' ) ) {
 			$features = NEVE_COMPATIBILITY_FEATURES;
+			return isset( $features[ $feature ] );
+		}
+		return false;
+	}
+
+	/**
+	 * Capability required to open the starter sites screen.
+	 *
+	 * The screen is a Neve dashboard sub-page when the theme provides the
+	 * dedicated menu, and an Appearance page otherwise.
+	 *
+	 * @return string
+	 */
+	public static function get_starter_sites_capability() {
+		if ( self::neve_theme_has_support( 'theme_dedicated_menu' ) ) {
+			return 'activate_plugins';
+		}
+
+		return 'install_plugins';
+	}
+
+	/**
+	 * Use the features defined in the TIOB plugin to check for specific support.
+	 *
+	 * @param string $feature The feature to check for.
+	 *
+	 * @return bool
+	 */
+	private function tiob_has_support( $feature ) {
+		if ( defined( 'TIOB_FEATURES' ) ) {
+			$features = TIOB_FEATURES;
 			return isset( $features[ $feature ] );
 		}
 		return false;
@@ -344,16 +498,17 @@ class Admin {
 	 * Utility method to add a theme page from an array.
 	 *
 	 * @param array $page_data Page data.
+	 * @param int $offset Offset for the menu position.
 	 *
 	 * @return void
 	 */
-	private function add_theme_page_for_tiob( $page_data ) {
+	private function add_theme_page_for_tiob( $page_data, $offset = 2 ) {
 
-		if ( $this->neve_theme_has_support( 'theme_dedicated_menu' ) ) {
+		if ( self::neve_theme_has_support( 'theme_dedicated_menu' ) ) {
 			global $submenu;
 
 			$theme_page = 'neve-welcome';
-			$capability = 'activate_plugins';
+			$capability = self::get_starter_sites_capability();
 			add_submenu_page(
 				$theme_page,
 				$page_data['page_title'],
@@ -363,13 +518,13 @@ class Admin {
 				$page_data['callback']
 			);
 
-			$offset = 2;
-			if ( $this->page_slug !== $page_data['menu_slug'] ) {
-				$offset = 3;
-			}
-
 			$item = array_pop( $submenu[ $theme_page ] );
 			array_splice( $submenu[ $theme_page ], $offset, 0, array( $item ) );
+			return;
+		}
+
+		// When using the new menu location we will not register items on the theme page anymore.
+		if ( $this->tiob_has_support( 'new_menu' ) ) {
 			return;
 		}
 
@@ -383,85 +538,150 @@ class Admin {
 	}
 
 	/**
+	 * Utility method to add a plugin sub-page from an array.
+	 *
+	 * @param array $page_data Page data.
+	 *
+	 * @return void
+	 */
+	private function add_subpage_for_tiob( $page_data ) {
+		$capability = 'manage_options';
+		add_submenu_page(
+			$page_data['parent_slug'],
+			$page_data['page_title'],
+			$page_data['menu_title'],
+			$capability,
+			$page_data['menu_slug'],
+			$page_data['callback']
+		);
+	}
+
+	/**
 	 * Register theme options page.
 	 *
 	 * @return bool|void
 	 */
 	public function register() {
-		if ( $this->is_library_disabled() && $this->is_starter_sites_disabled() ) {
-			return false;
+		$has_neve = defined( 'NEVE_VERSION' );
+
+		// Legacy users that had the plugin and had templates.
+		if ( self::has_legacy_template_cloud() ) {
+			$this->register_legacy_template_cloud_pages();
+
+			return;
 		}
 
-		$style = 'display:inline-block;';
+		if ( ! $has_neve ) {
+			$this->register_starter_sites_page( true );
 
-		if ( ! is_rtl() ) {
-			$style .= 'transform:scaleX(-1);margin-right:5px;';
-		} else {
-			$style .= 'margin-left:5px;';
+			return;
 		}
 
-		$prefix = defined( 'NEVE_VERSION' ) ? '<span style="' . esc_attr( $style ) . '">&crarr;</span>' : '';
+		$this->register_starter_sites_page();
+	}
+
+	private function register_starter_sites_page( $in_appearance = false ) {
+		// WL disables starter sites.
+		if ( $this->is_starter_sites_disabled() ) {
+			return;
+		}
 
 		$starter_site_data = array(
 			'page_title' => __( 'Starter Sites', 'templates-patterns-collection' ),
-			'menu_title' => $prefix . __( 'Starter Sites', 'templates-patterns-collection' ),
-			'capability' => 'activate_plugins',
-			'menu_slug'  => $this->page_slug,
+			'menu_title' => $this->get_prefix_for_menu_item() . __( 'Onboarding', 'templates-patterns-collection' ),
+			'capability' => self::get_starter_sites_capability(),
+			'menu_slug'  => 'neve-onboarding',
+			'callback'   => array(
+				$this,
+				'render_onboarding',
+			),
+		);
+
+		if ( $in_appearance ) {
+			$starter_site_data['page_title'] = __( 'Starter Templates', 'templates-patterns-collection' );
+			$starter_site_data['menu_title'] = __( 'Starter Templates', 'templates-patterns-collection' );
+
+			add_theme_page(
+				$starter_site_data['page_title'],
+				$starter_site_data['menu_title'],
+				$starter_site_data['capability'],
+				$starter_site_data['menu_slug'],
+				$starter_site_data['callback']
+			);
+		}
+
+		$this->add_theme_page_for_tiob( $starter_site_data, 2 );
+	}
+
+	/**
+	 * Legacy template cloud pages.
+	 *
+	 * @return false|void
+	 */
+	public function register_legacy_template_cloud_pages() {
+		$icon        = 'data:image/svg+xml;base64,PHN2ZwogICAgICAgIHdpZHRoPSIxMDAiCiAgICAgICAgaGVpZ2h0PSIxMDAiCiAgICAgICAgdmlld0JveD0iMCAwIDEwMCAxMDAiCiAgICAgICAgZmlsbD0iI2YwZjBmMSIKICAgICAgICB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCj4KICAgIDxwYXRoCiAgICAgICAgICAgIGQ9Ik05NS4wMjY0IDEwMEg0Ljk3MzU2QzIuMjI3OTcgMTAwIDAgOTcuNzcyIDAgOTUuMDI2NFY0Ljk3MzU2QzAgMi4yMjc5NyAyLjIyNzk3IDAgNC45NzM1NiAwSDk1LjAyNjRDOTcuNzcyIDAgMTAwIDIuMjI3OTcgMTAwIDQuOTczNTZWOTUuMDI2NEMxMDAgOTcuNzcyIDk3Ljc3MiAxMDAgOTUuMDI2NCAxMDBaIE04Mi42OTQxIDg2Ljc0NDhWMzAuODIwNVYxOC40NjUzSDcwLjM1MDJIMTQuNDE0NkwyNi43NTg0IDMwLjgyMDVINzAuMzUwMlY3NC40MDFMODIuNjk0MSA4Ni43NDQ4WiBNNDIuMjQxNiA1OC45MjkxTDQyLjI1MjggNzEuMTgzTDUzLjIzNTIgODIuMTY1M0w1My4xOTAyIDQ3Ljk4MDZMMTguOTk0MSA0Ny45MzU1TDI5Ljk3NjUgNTguOTA2Nkw0Mi4yNDE2IDU4LjkyOTFaIgogICAgICAgICAgICBmaWxsPSIjZjBmMGYxIgogICAgLz4KPC9zdmc+Cg==';
+		$priority    = 61;  // The position of the menu item, 60 is the position of the Appearance menu.
+		$plugin_page = 'tiob-plugin';
+
+		$tpc_menu_page_data = array(
+			'page_title' => __( 'Templates Cloud', 'templates-patterns-collection' ),
+			'menu_title' => __( 'Templates Cloud', 'templates-patterns-collection' ),
+			'capability' => 'manage_options',
+			'menu_slug'  => $plugin_page,
 			'callback'   => array(
 				$this,
 				'render_starter_sites',
 			),
 		);
 
-		$library_data = array(
-			'page_title' => __( 'My Library', 'templates-patterns-collection' ),
-			'menu_title' => $prefix . __( 'My Library', 'templates-patterns-collection' ),
-			'capability' => 'activate_plugins',
-			'menu_slug'  => ( $this->neve_theme_has_support( 'theme_dedicated_menu' ) ? 'admin.php' : 'themes.php' ) . '?page=' . $this->page_slug . '#library',
-			'callback'   => '',
+		add_menu_page(
+			$tpc_menu_page_data['page_title'],
+			$tpc_menu_page_data['menu_title'],
+			$tpc_menu_page_data['capability'],
+			$tpc_menu_page_data['menu_slug'],
+			$tpc_menu_page_data['callback'],
+			$icon,
+			$priority
+		);
+
+		if ( $this->is_library_disabled() && $this->is_starter_sites_disabled() ) {
+			return false;
+		}
+
+		$library_data  = array(
+			'parent_slug' => $plugin_page,
+			'page_title'  => __( 'My Library', 'templates-patterns-collection' ),
+			'menu_title'  => __( 'My Library', 'templates-patterns-collection' ),
+			'capability'  => 'activate_plugins',
+			'menu_slug'   => $plugin_page,
+			'callback'    => $tpc_menu_page_data['callback'],
+		);
+		$settings_data = array(
+			'parent_slug' => $plugin_page,
+			'page_title'  => __( 'Settings', 'templates-patterns-collection' ),
+			'menu_title'  => __( 'Settings', 'templates-patterns-collection' ),
+			'capability'  => 'activate_plugins',
+			'menu_slug'   => 'admin.php?page=' . $plugin_page . '#settings',
+			'callback'    => '',
 		);
 
 		if ( $this->is_starter_sites_disabled() && ! $this->is_library_disabled() ) {
-			$library_data['menu_slug'] = $this->page_slug;
+			$library_data['menu_slug'] = $plugin_page;
 			$library_data['callback']  = array(
 				$this,
 				'render_starter_sites',
 			);
-			$this->add_theme_page_for_tiob( $library_data );
+			$this->add_subpage_for_tiob( $library_data );
+			$this->add_subpage_for_tiob( $settings_data );
 			return false;
 		}
-		$this->add_theme_page_for_tiob( $starter_site_data );
-
-		if ( $this->should_load_onboarding() ) {
-			$onboarding_data = array(
-				'page_title' => __( 'Onboarding', 'templates-patterns-collection' ),
-				'menu_title' => $prefix . __( 'Onboarding', 'templates-patterns-collection' ),
-				'capability' => 'install_plugins',
-				'menu_slug'  => 'neve-onboarding',
-				'callback'   => array(
-					$this,
-					'render_onboarding',
-				),
-			);
-			$this->add_theme_page_for_tiob( $onboarding_data );
-		}
+		$this->register_starter_sites_page();
 
 		if ( $this->is_library_disabled() ) {
 			return false;
 		}
-		$this->add_theme_page_for_tiob( $library_data );
-	}
-
-	/**
-	 * Hide the onboarding item from Neve menu.
-	 *
-	 * @param $submenu_file string The submenu file.
-	 *
-	 * @return string
-	 */
-	public function hide_onboarding( $submenu_file ) {
-		remove_submenu_page( 'neve-welcome', 'neve-onboarding' );
-		return $submenu_file;
+		$this->add_subpage_for_tiob( $library_data );
+		$this->add_subpage_for_tiob( $settings_data );
 	}
 
 	/**
@@ -475,19 +695,6 @@ class Admin {
 		$category_mapping = License::NEVE_CATEGORY_MAPPING;
 
 		return $category > -1 && isset( $category_mapping[ $category ] ) ? $category_mapping[ $category ] : -1;
-	}
-
-	/**
-	 * Check if current subscription is agency
-	 * or if we have a valid license for the standalone product.
-	 *
-	 * @return bool
-	 */
-	private function is_agency_plan() {
-		$plan = $this->neve_license_plan();
-		$plan = License::get_license_tier( $plan );
-
-		return $plan === 3;
 	}
 
 	/**
@@ -543,7 +750,7 @@ class Admin {
 			return;
 		}
 
-		if ( $this->should_load_onboarding() && strpos( $screen->id, '_page_neve-onboarding' ) ) {
+		if ( strpos( $screen->id, '_page_neve-onboarding' ) ) {
 
 			wp_enqueue_media();
 
@@ -552,24 +759,30 @@ class Admin {
 			wp_style_add_data( 'tiobObd', 'rtl', 'replace' );
 			wp_enqueue_style( 'tiobObd' );
 
-			wp_register_script( 'tiobObd', TIOB_URL . 'onboarding/build/index.js', array_merge( $onboarding_dependencies['dependencies'], array( 'updates' ) ), $onboarding_dependencies['version'], true );
+			wp_register_script( 'tiobObd', TIOB_URL . 'onboarding/build/index.js', array_merge( $onboarding_dependencies['dependencies'], array( 'updates', 'regenerator-runtime' ) ), $onboarding_dependencies['version'], true );
 			wp_localize_script( 'tiobObd', 'tiobDash', apply_filters( 'neve_dashboard_page_data', $this->get_localization() ) );
 			wp_enqueue_script( 'tiobObd' );
 
+			wp_set_script_translations( 'tiobObd', 'templates-patterns-collection' );
+
 			if ( ! empty( $this->google_fonts ) ) {
-				$font_chunks = array_chunk( $this->google_fonts, absint( count( $this->google_fonts ) / 5 ) );
+				$chunk_length = max( 1, absint( count( $this->google_fonts ) / 5 ) );
+				$font_chunks  = array_chunk( $this->google_fonts, $chunk_length );
 				foreach ( $font_chunks as $index => $fonts_chunk ) {
 					wp_enqueue_style(
 						'tiob-google-fonts-' . $index,
-						'https://fonts.googleapis.com/css?family=' . implode( '|', $fonts_chunk ) . '&display=swap"',
+						'https://fonts.googleapis.com/css?family=' . implode( '|', $fonts_chunk ) . '&display=swap',
 						array(),
 						$onboarding_dependencies['version']
 					);
 				}
 			}
+
+			do_action( 'themeisle_internal_page', 'templates-patterns-collection', 'onboarding' );
 		}
 
-		if ( strpos( $screen->id, '_page_' . $this->page_slug ) === false ) {
+		$is_tiob_page = strpos( $screen->id, '_page_tiob-plugin' ) !== false;
+		if ( strpos( $screen->id, '_page_' . $this->page_slug ) === false && ! $is_tiob_page ) {
 			return;
 		}
 
@@ -584,9 +797,17 @@ class Admin {
 		wp_style_add_data( 'tiob', 'rtl', 'replace' );
 		wp_enqueue_style( 'tiob' );
 
-		wp_register_script( 'tiob', TIOB_URL . 'assets/build/app.js', array_merge( $dependencies['dependencies'], array( 'updates' ) ), $dependencies['version'], true );
-		wp_localize_script( 'tiob', 'tiobDash', apply_filters( 'neve_dashboard_page_data', $this->get_localization() ) );
+		wp_register_script( 'tiob', TIOB_URL . 'assets/build/app.js', array_merge( $dependencies['dependencies'], array( 'updates', 'regenerator-runtime' ) ), $dependencies['version'], true );
+		$tiob_dash = apply_filters( 'neve_dashboard_page_data', $this->get_localization() );
+		if ( $is_tiob_page ) {
+			$tiob_dash['hideStarterSites'] = true;
+		}
+		wp_localize_script( 'tiob', 'tiobDash', apply_filters( 'neve_dashboard_page_data', $tiob_dash ) );
 		wp_enqueue_script( 'tiob' );
+
+		wp_set_script_translations( 'tiob', 'templates-patterns-collection' );
+
+		do_action( 'themeisle_internal_page', 'templates-patterns-collection', 'onboarding' );
 	}
 
 	/**
@@ -601,66 +822,118 @@ class Admin {
 		$neve_upgrade_link = 'https://themeisle.com/themes/neve/upgrade/';
 		$upgrade_url       = apply_filters(
 			'neve_upgrade_link_from_child_theme_filter',
-			tsdk_utmify( $neve_upgrade_link, 'freevspro' )
+			tsdk_translate_link( tsdk_utmify( $neve_upgrade_link, 'freevspro' ), 'query' )
 		);
-		$upgrade_url_tpc   = tsdk_utmify( 'https://themeisle.com/plugins/templates-cloud', 'tcupgrade' );
+		$upgrade_url_tpc   = tsdk_translate_link( tsdk_utmify( 'https://themeisle.com/plugins/templates-cloud', 'tcupgrade' ), 'query' );
 		if ( defined( 'NEVE_VERSION' ) ) {
 			$upgrade_url_tpc = apply_filters(
 				'neve_upgrade_link_from_child_theme_filter',
-				tsdk_utmify( $neve_upgrade_link, 'templatecloud' )
+				tsdk_translate_link( tsdk_utmify( $neve_upgrade_link, 'templatecloud' ), 'query' )
 			);
 		}
 
 		return array(
-			'version'             => TIOB_VERSION,
-			'nonce'               => wp_create_nonce( 'wp_rest' ),
-			'assets'              => TIOB_URL . 'assets/',
-			'upgradeURL'          => $upgrade_url,
-			'upgradeURLTpc'       => $upgrade_url_tpc,
-			'strings'             => array(
+			'version'                       => TIOB_VERSION,
+			'nonce'                         => wp_create_nonce( 'wp_rest' ),
+			'assets'                        => TIOB_URL . 'assets/',
+			'upgradeURL'                    => $upgrade_url,
+			'upgradeURLTpc'                 => $upgrade_url_tpc,
+			'siteUrl'                       => trailingslashit( get_site_url() ),
+			'strings'                       => array(
 				/* translators: %s - Theme name */
 				'starterSitesTabDescription' => __( 'Choose from multiple unique demos, specially designed for you, that can be installed with a single click. You just need to choose your favorite, and we will take care of everything else.', 'templates-patterns-collection' ),
 			),
-			'cleanupAllowed'      => ( ! empty( get_transient( Active_State::STATE_NAME ) ) ) ? 'yes' : 'no',
-			'onboarding'          => array(),
-			'hasFileSystem'       => WP_Filesystem(),
-			'themesURL'           => admin_url( 'themes.php' ),
-			'themeAction'         => $this->get_theme_action(),
-			'brandedTheme'        => $this->get_whitelabel_name(),
-			'hideStarterSites'    => $this->is_starter_sites_disabled(),
-			'hideMyLibrary'       => $this->is_library_disabled(),
-			'fontParings'         => $this->font_pairs_neve,
-			'endpoint'            => ( defined( 'TPC_TEMPLATES_CLOUD_ENDPOINT' ) ) ? TPC_TEMPLATES_CLOUD_ENDPOINT : self::get_templates_cloud_endpoint(),
-			'params'              => array(
+			'cleanupAllowed'                => ( ! empty( get_transient( Active_State::STATE_NAME ) ) ) ? 'yes' : 'no',
+			'onboarding'                    => array(),
+			'adminUrl'                      => admin_url(),
+			'hasFileSystem'                 => WP_Filesystem(),
+			'themesURL'                     => admin_url( 'themes.php' ),
+			'themeAction'                   => $this->get_theme_action(),
+			'brandedTheme'                  => $this->get_whitelabel_name(),
+			'hideStarterSites'              => $this->is_starter_sites_disabled(),
+			'hideMyLibrary'                 => $this->is_library_disabled(),
+			'fontParings'                   => $this->font_pairs_neve,
+			'endpoint'                      => ( defined( 'TPC_TEMPLATES_CLOUD_ENDPOINT' ) ) ? TPC_TEMPLATES_CLOUD_ENDPOINT : self::get_templates_cloud_endpoint(),
+			'params'                        => array(
 				'site_url'   => get_site_url(),
 				'license_id' => License::get_license_data()->key,
 			),
-			'upsellNotifications' => $this->get_upsell_notifications(),
-			'isValidLicense'      => $this->has_valid_addons(),
-			'licenseTIOB'         => License::get_license_data(),
-			'emailSubscribe'      => array(
+			'upsellNotifications'           => $this->get_upsell_notifications(),
+			'isValidLicense'                => $this->has_valid_addons(),
+			'licenseTIOB'                   => License::get_license_data(),
+			'onboardingShowProNoticeText'   => $this->should_show_business_agency_promo_text(),
+			'emailSubscribe'                => array(
 				'ajaxURL'    => esc_url( admin_url( 'admin-ajax.php' ) ),
 				'nonce'      => wp_create_nonce( 'skip_subscribe_nonce' ),
 				'skipStatus' => $this->get_skip_subscribe_status() ? 'yes' : 'no',
-				'email'      => ( ! empty( $user ) ) ? $user->user_email : '',
+				'email'      => ( ! empty( $user->user_email ) ) ? $user->user_email : '',
 			),
-			'onboardingDone'      => array(
+			'onboardingDone'                => array(
 				'ajaxURL' => esc_url( admin_url( 'admin-ajax.php' ) ),
 				'nonce'   => wp_create_nonce( 'onboarding_done_nonce' ),
 			),
-			'feedback'            => array(
+			'feedback'                      => array(
 				'count'     => get_option( self::IMPORTED_TEMPLATES_COUNT_OPT, 0 ),
 				'dismissed' => get_option( self::FEEDBACK_DISMISSED_OPT, false ),
 			),
-			'onboardingUpsell'    => array(
-				'dashboard'    => tsdk_utmify( 'https://store.themeisle.com/', 'onboarding_upsell' ),
-				'contact'      => tsdk_utmify( 'https://themeisle.com/contact/', 'onboarding_upsell' ),
-				'upgrade'      => tsdk_utmify( 'https://themeisle.com/themes/neve/upgrade/', 'onboarding_upsell' ),
-				'upgradeToast' => tsdk_utmify( 'https://themeisle.com/themes/neve/upgrade/', 'onboarding_toast' ),
+			'onboardingUpsell'              => array(
+				'dashboard'    => tsdk_translate_link( tsdk_utmify( 'https://store.themeisle.com/', 'onboarding_upsell' ), 'query' ),
+				'contact'      => tsdk_translate_link( tsdk_utmify( 'https://themeisle.com/contact/', 'onboarding_upsell' ), 'query' ),
+				'upgrade'      => tsdk_translate_link( tsdk_utmify( 'https://themeisle.com/themes/neve/upgrade/', 'onboarding_upsell' ), 'query' ),
+				'upgradeToast' => tsdk_translate_link( tsdk_utmify( 'https://themeisle.com/themes/neve/upgrade/', 'onboarding_toast' ), 'query' ),
 			),
-			'onboardingAllowed'   => $this->should_load_onboarding(),
-			'onboardingRedirect'  => admin_url( 'admin.php?page=neve-onboarding' ),
+			'onboardingAllowed'             => $this->should_load_onboarding(),
+			'onboardingRedirect'            => admin_url( 'admin.php?page=neve-onboarding' ),
+			'tiobSettings'                  => admin_url( 'admin.php?page=tiob-plugin#settings' ),
+			'templateCloudDocs'             => tsdk_utmify( self::TEMPLATE_CLOUD_DOCS, 'templatescloud', 'my-library' ),
+			'links'                         => array(
+				array(
+					'label'       => __( 'Support', 'templates-patterns-collection' ),
+					'is_external' => true,
+					'url'         => tsdk_translate_link( tsdk_utmify( 'https://themeisle.com/contact/', 'settings_page' ), 'query' ),
+				),
+				array(
+					'label'  => __( 'Feature request', 'templates-patterns-collection' ),
+					'target' => '_self',
+					'url'    => admin_url( 'admin.php?page=tiob-plugin&tab=feedback#settings' ),
+				),
+				array(
+					'label'       => __( 'Leave a review', 'templates-patterns-collection' ),
+					'is_external' => true,
+					'url'         => 'https://wordpress.org/support/plugin/templates-patterns-collection/reviews/#new-post',
+				),
+				array(
+					'label'     => __( 'Documentation', 'templates-patterns-collection' ),
+					'url'       => tsdk_utmify( self::TEMPLATE_CLOUD_DOCS, 'settings_page', 'settings' ),
+					'is_button' => true,
+				),
+			),
+			'isFSETheme'                    => self::is_fse_theme(),
+			'newTCNotice'                   => array(
+				'show'    => get_option( self::TC_NEW_NOTICE_DISMISSED, 'no' ) !== 'yes' && self::has_legacy_template_cloud(),
+				'ajaxURL' => esc_url( admin_url( 'admin-ajax.php' ) ),
+				'nonce'   => wp_create_nonce( 'dismiss_new_tc_notice' ),
+			),
+			'onboardingPluginCompatibility' => array(
+				'hyve-lite' => is_php_version_compatible( '8.1' ),
+			),
 		);
+	}
+
+	/**
+	 * Check if the current theme is a FSE theme,
+	 *
+	 * @return bool
+	 */
+	public static function is_fse_theme() {
+		if ( function_exists( 'wp_is_block_theme' ) ) {
+			return (bool) wp_is_block_theme();
+		}
+		if ( function_exists( 'gutenberg_is_fse_theme' ) ) {
+			return (bool) gutenberg_is_fse_theme();
+		}
+
+		return false;
 	}
 
 	/**
@@ -859,7 +1132,11 @@ class Admin {
 			),
 		);
 
-		if ( class_exists( '\Neve\Core\Settings\Mods', false ) ) {
+		$has_neve_font_pairs = class_exists( '\Neve\Core\Settings\Mods', false )
+			&& defined( '\Neve\Core\Settings\Config::MODS_TPOGRAPHY_FONT_PAIRS' )
+			&& property_exists( '\Neve\Core\Settings\Config', 'typography_default_pairs' );
+
+		if ( $has_neve_font_pairs ) {
 			$font_pair_neve = apply_filters(
 				'neve_font_pairings',
 				\Neve\Core\Settings\Mods::get( \Neve\Core\Settings\Config::MODS_TPOGRAPHY_FONT_PAIRS, \Neve\Core\Settings\Config::$typography_default_pairs )
@@ -933,32 +1210,6 @@ class Admin {
 
 		$array['onboarding'] = $api;
 
-		// Do not display the notification if starter sites are disabled
-		if ( $this->is_starter_sites_disabled() ) {
-			return $array;
-		}
-
-		// Previously the library was visited check was stored in a transient. To ensure the notification is not displayed anymore once the user has visited the library
-		// the transient was moved to an option and here we check that if the transient is set and we also update the option.
-		$visited_transient = (bool) get_transient( self::VISITED_LIBRARY_OPT );
-		$page_was_visited  = get_option( self::VISITED_LIBRARY_OPT, false );
-		if ( $visited_transient && $page_was_visited === false ) {
-			update_option( self::VISITED_LIBRARY_OPT, 'yes' );
-			$page_was_visited = 'yes';
-		}
-		if ( $this->is_agency_plan() && $page_was_visited !== 'yes' ) {
-
-			$array['notifications']['template-cloud'] = array(
-				'text' => __( 'Great news!  Now you can export your own custom designs to the cloud and then reuse them on other sites.', 'templates-patterns-collection' ),
-				'cta'  => sprintf(
-					// translators: %s: Templates Cloud
-					__( 'Open %s', 'templates-patterns-collection' ),
-					'Templates Cloud'
-				),
-				'url'  => ( $this->neve_theme_has_support( 'theme_dedicated_menu' ) ? 'admin.php' : 'themes.php' ) . '?page=' . $this->page_slug . '&dismiss_notice=yes#library',
-			);
-		}
-
 		return $array;
 	}
 
@@ -978,13 +1229,11 @@ class Admin {
 		foreach ( $sites as $builder => $sites_for_builder ) {
 			foreach ( $sites_for_builder as $slug => $data ) {
 				$sites[ $builder ][ $slug ]['slug'] = $slug;
-				if ( defined( 'TPC_REPLACE_API_SRC' ) && TPC_REPLACE_API_SRC === true ) {
-					$api_src = defined( 'TPC_API_SRC' ) && ! empty( TPC_API_SRC ) ? TPC_API_SRC : self::API;
-
+				if ( Api_Request::is_source_replaced() ) {
 					if ( isset( $sites[ $builder ][ $slug ]['remote_url'] ) ) {
-						$sites[ $builder ][ $slug ]['remote_url'] = str_replace( self::API, $api_src, $sites[ $builder ][ $slug ]['remote_url'] );
+						$sites[ $builder ][ $slug ]['remote_url'] = Api_Request::localize_url( $sites[ $builder ][ $slug ]['remote_url'] );
 					}
-					$sites[ $builder ][ $slug ]['screenshot'] = str_replace( self::API, $api_src, $sites[ $builder ][ $slug ]['screenshot'] );
+					$sites[ $builder ][ $slug ]['screenshot'] = Api_Request::localize_url( $sites[ $builder ][ $slug ]['screenshot'] );
 				}
 				if ( ! isset( $data['upsell'] ) || $data['upsell'] !== true ) {
 					continue;
@@ -1017,7 +1266,7 @@ class Admin {
 	 *
 	 * @param array $theme_support the theme support array.
 	 *
-	 * @return array
+	 * @return array|null
 	 */
 	private function get_migrateable( $theme_support ) {
 		if ( ! isset( $theme_support['can_migrate'] ) ) {
@@ -1071,7 +1320,7 @@ class Admin {
 	 *
 	 * @param string $previous_theme Previous theme slug.
 	 *
-	 * @return string
+	 * @return string|bool
 	 */
 	private function get_parent_theme( $previous_theme ) {
 		$available_themes = wp_get_themes();
@@ -1120,7 +1369,7 @@ class Admin {
 			'rest_not_working'            => sprintf(
 			/* translators: 1 - 'here'. */
 				__( 'It seems that Rest API is not working properly on your website. Read about how you can fix it %1$s.', 'templates-patterns-collection' ),
-				sprintf( '<a href="https://docs.themeisle.com/article/1157-starter-sites-library-import-is-not-working#rest-api" target="_blank" rel="external noreferrer noopener">%1$s<i class="dashicons dashicons-external"></i></a>', __( 'here', 'templates-patterns-collection' ) )
+				sprintf( '<a href="%2$s" target="_blank" rel="external noreferrer noopener">%1$s<i class="dashicons dashicons-external"></i></a>', __( 'here', 'templates-patterns-collection' ), esc_url( tsdk_utmify( self::IMPORT_TROUBLESHOOTING_DOCS, 'rest-api', 'starter-sites' ) . '#1-checking-the-sites-library-api' ) )
 			),
 			'error_report'                => sprintf(
 			/* translators: 1 - 'get in touch'. */
@@ -1130,7 +1379,7 @@ class Admin {
 			'troubleshooting'             => sprintf(
 			/* translators: 1 - 'troubleshooting guide'. */
 				__( 'Hi! It seems there is a configuration issue with your server that\'s causing the import to fail. Take a look at our %1$s to see if any of the proposed solutions work.', 'templates-patterns-collection' ),
-				sprintf( '<a href="https://docs.themeisle.com/article/1157-starter-sites-library-import-is-not-working" target="_blank" rel="external noreferrer noopener">%1$s <i class="dashicons dashicons-external"></i></a>', __( 'troubleshooting guide', 'templates-patterns-collection' ) )
+				sprintf( '<a href="%2$s" target="_blank" rel="external noreferrer noopener">%1$s <i class="dashicons dashicons-external"></i></a>', __( 'troubleshooting guide', 'templates-patterns-collection' ), esc_url( tsdk_utmify( self::IMPORT_TROUBLESHOOTING_DOCS, 'import-error', 'starter-sites' ) ) )
 			),
 			'support'                     => sprintf(
 			/* translators: 1 - 'get in touch'. */
@@ -1193,5 +1442,45 @@ class Admin {
 		}
 
 		wp_die( __( 'No logs found', 'templates-patterns-collection' ) );
+	}
+
+	private function get_prefix_for_menu_item() {
+		$style = 'display:inline-block;';
+
+		if ( ! is_rtl() ) {
+			$style .= 'transform:scaleX(-1);margin-right:5px;';
+		} else {
+			$style .= 'margin-left:5px;';
+		}
+
+		$prefix = defined( 'NEVE_VERSION' ) ? '<span style="' . esc_attr( $style ) . '">&crarr;</span>' : '';
+
+		return $prefix;
+	}
+
+	/**
+	 * Opt in to the SDK "Connect your AI agent" module.
+	 *
+	 * Importing or reverting a starter site replaces large parts of a site, so
+	 * those abilities are left for the site owner to switch on.
+	 *
+	 * @return array
+	 */
+	public function add_ai_connect_metadata() {
+		return array(
+			'name'           => 'Starter Sites & Templates by Neve',
+			'notice_cases'   => array(
+				__( 'find a starter site for your niche', 'templates-patterns-collection' ),
+				__( 'compare the plugins each starter site needs', 'templates-patterns-collection' ),
+				__( 'review your last starter site import', 'templates-patterns-collection' ),
+			),
+			'prompts'        => array(
+				__( 'Find a Starter Sites & Templates by Neve starter site for a restaurant, built for Elementor.', 'templates-patterns-collection' ),
+				__( 'Which free starter sites suit a photography portfolio? Give me their previews.', 'templates-patterns-collection' ),
+				__( 'Find me a bakery starter site that works with the block editor and comes with a shop.', 'templates-patterns-collection' ),
+			),
+			'ability_prefix' => 'starter-sites',
+			'abilities'      => array( 'neve/starter-site-list' ),
+		);
 	}
 }

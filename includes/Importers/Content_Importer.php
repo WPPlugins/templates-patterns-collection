@@ -7,10 +7,11 @@
 
 namespace TIOB\Importers;
 
-use TIOB\Admin;
 use TIOB\Importers\Cleanup\Active_State;
+use TIOB\Importers\Helpers\Api_Request;
 use TIOB\Importers\Helpers\Helper;
 use TIOB\Importers\Helpers\Importer_Alterator;
+use TIOB\Importers\Helpers\Slug_Mapping;
 use TIOB\Logger;
 use TIOB\Importers\WP\WP_Import;
 use WP_Error;
@@ -72,8 +73,8 @@ class Content_Importer {
 			);
 		}
 
-		if ( ! isset( $body['source'] ) || empty( $body['source'] ) ) {
-			$this->logger->log( 'No source defined for the import.' );
+		if ( ! isset( $body['source'] ) || $body['source'] !== 'remote' ) {
+			$this->logger->log( 'Only remote content files can be imported.' );
 
 			return new WP_REST_Response(
 				array(
@@ -92,31 +93,41 @@ class Content_Importer {
 		require_once( ABSPATH . 'wp-admin/includes/image.php' );
 		require_once( ABSPATH . 'wp-admin/includes/media.php' );
 
-		if ( $body['source'] === 'remote' ) {
-			$this->logger->log( 'Saving remote XML', 'progress' );
+		$content_file_url = Api_Request::localize_url( $content_file_url );
+		if ( ! Api_Request::is_api_url( $content_file_url ) ) {
+			$this->logger->log( 'The content file is not hosted on the starter sites API.' );
 
-			$request_args = array(
-				'headers' => array(
-					'User-Agent' => 'WordPress/' . md5( get_site_url() ),
-					'Origin'     => get_site_url(),
-				),
+			return new WP_REST_Response(
+				array(
+					'data'    => 'ti__ob_remote_err_4',
+					'success' => false,
+				)
 			);
-
-			if ( defined( 'TPC_REPLACE_API_SRC' ) && TPC_REPLACE_API_SRC === true ) {
-				$api_src          = defined( 'TPC_API_SRC' ) && ! empty( TPC_API_SRC ) ? TPC_API_SRC : Admin::API;
-				$content_file_url = str_replace( Admin::API, $api_src, $content_file_url );
-			}
-			$response_file = wp_remote_get( add_query_arg( 'key', apply_filters( 'product_neve_license_key', 'free' ), $content_file_url ), $request_args );
-
-			if ( is_wp_error( $response_file ) ) {
-				$this->logger->log( "Error saving the remote file:  {$response_file->get_error_message()}.", 'success' );
-			}
-			$content_file_path = $this->save_xhr_return_path( wp_remote_retrieve_body( $response_file ) );
-			$this->logger->log( "Saved remote XML at path {$content_file_path}.", 'success' );
-		} else {
-			$this->logger->log( 'Using local XML.', 'success' );
-			$content_file_path = $content_file_url;
 		}
+
+		$this->logger->log( 'Saving remote XML', 'progress' );
+
+		$request_args = array(
+			'headers' => array(
+				'User-Agent' => 'WordPress/' . md5( get_site_url() ),
+				'Origin'     => get_site_url(),
+			),
+		);
+
+		$content = $this->download_content_file( add_query_arg( 'key', apply_filters( 'product_neve_license_key', 'free' ), $content_file_url ), $request_args );
+
+		if ( is_wp_error( $content ) ) {
+			$this->logger->log( "Error downloading the remote file: {$content->get_error_message()}." );
+
+			return new WP_REST_Response(
+				array(
+					'data'    => 'ti__ob_remote_err_3',
+					'success' => false,
+				)
+			);
+		}
+		$content_file_path = $this->save_xhr_return_path( $content );
+		$this->logger->log( "Saved remote XML at path {$content_file_path}.", 'success' );
 
 		$this->logger->log( 'Starting content import...', 'progress' );
 		$import_status = $this->import_file( $content_file_path, $body, $page_builder );
@@ -132,9 +143,7 @@ class Content_Importer {
 			);
 		}
 
-		if ( $body['source'] === 'remote' ) {
-			unlink( $content_file_path );
-		}
+		unlink( $content_file_path );
 
 		do_action( 'themeisle_ob_after_xml_import' );
 
@@ -156,6 +165,18 @@ class Content_Importer {
 		}
 		do_action( 'themeisle_ob_after_shop_pages_setup' );
 
+		// Set payment forms.
+		if ( isset( $body['paymentForms'] ) ) {
+			$this->setup_payment_forms( $body['paymentForms'] );
+		}
+		do_action( 'themeisle_ob_after_payment_forms_setup' );
+
+		// Set Masteriyo data.
+		if ( isset( $body['masteriyoData'] ) ) {
+			$this->setup_masteriyo( $body['masteriyoData'] );
+		}
+		do_action( 'themeisle_ob_after_masteriyo_setup' );
+
 		if ( empty( $frontpage_id ) ) {
 			$this->logger->log( 'No front page ID.' );
 		}
@@ -166,6 +187,44 @@ class Content_Importer {
 				'frontpage_id' => $frontpage_id,
 			)
 		);
+	}
+
+	/**
+	 * Download the remote XML file, retrying once when the request fails or answers with a non-2xx status.
+	 *
+	 * The default request timeout (5 seconds) is too short for the larger demo files.
+	 *
+	 * @param string               $url          the content file URL.
+	 * @param array<string, mixed> $request_args the request arguments.
+	 *
+	 * @return string|WP_Error The file content, or the error of the last attempt.
+	 */
+	private function download_content_file( $url, $request_args ) {
+		$request_args['timeout'] = 60;
+
+		$response = null;
+		for ( $attempt = 1; $attempt <= 2; $attempt ++ ) {
+			$response = Api_Request::get( $url, $request_args );
+			$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+			if ( ! is_wp_error( $response ) && ( $code < 200 || $code > 299 ) ) {
+				$response = new WP_Error( 'ti__ob_content_file_http_error', "The remote file request returned HTTP {$code}." );
+			}
+			if ( ! is_wp_error( $response ) ) {
+				break;
+			}
+			$this->logger->log( "Attempt {$attempt} to download the remote file failed: {$response->get_error_message()}." );
+		}
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$content = wp_remote_retrieve_body( $response );
+		if ( '' === $content ) {
+			return new WP_Error( 'ti__ob_empty_content_file', 'The remote content file is empty.' );
+		}
+
+		return $content;
 	}
 
 	/**
@@ -209,7 +268,7 @@ class Content_Importer {
 		update_option( 'show_on_front', 'page' );
 
 		if ( isset( $args['front_page'] ) && $args['front_page'] !== null ) {
-			$front_page_obj = get_page_by_path( $this->cleanup_page_slug( $args['front_page'], $demo_slug ) );
+			$front_page_obj = $this->get_imported_page_by_slug( $args['front_page'], $demo_slug );
 			if ( isset( $front_page_obj->ID ) ) {
 				$front_page_options['page_on_front'] = get_option( 'page_on_front' );
 				update_option( 'page_on_front', $front_page_obj->ID );
@@ -217,7 +276,7 @@ class Content_Importer {
 		}
 
 		if ( isset( $args['blog_page'] ) && $args['blog_page'] !== null ) {
-			$blog_page_obj = get_page_by_path( $this->cleanup_page_slug( $args['blog_page'], $demo_slug ) );
+			$blog_page_obj = $this->get_imported_page_by_slug( $args['blog_page'], $demo_slug );
 			if ( isset( $blog_page_obj->ID ) ) {
 				$front_page_options['page_for_posts'] = get_option( 'page_for_posts' );
 				update_option( 'page_for_posts', $blog_page_obj->ID );
@@ -254,7 +313,7 @@ class Content_Importer {
 		$shop_page_options = array();
 		foreach ( $pages as $option_id => $slug ) {
 			if ( ! empty( $slug ) ) {
-				$page_object = get_page_by_path( $this->cleanup_page_slug( $slug, $demo_slug ) );
+				$page_object = $this->get_imported_page_by_slug( $slug, $demo_slug );
 				if ( isset( $page_object->ID ) ) {
 					$shop_page_options[ $option_id ] = get_option( $option_id );
 					update_option( $option_id, $page_object->ID );
@@ -263,6 +322,94 @@ class Content_Importer {
 		}
 		do_action( 'themeisle_cl_add_property_state', Active_State::SHOP_PAGE_NSP, $shop_page_options );
 		$this->logger->log( 'Shop pages set up.', 'success' );
+	}
+
+	public function setup_payment_forms( $forms ) {
+		$this->logger->log( 'Setting up payment forms.', 'progress' );
+		if ( ! class_exists( 'MM_WPFS_Database' ) ) {
+			$this->logger->log( 'No WP Full Stripe.', 'success' );
+			return;
+		}
+
+		if ( ! is_array( $forms ) ) {
+			$this->logger->log( 'No Payment Forms.', 'success' );
+			return;
+		}
+
+		$db = new \MM_WPFS_Database();
+
+		$payment_form_options = array();
+		foreach ( $forms as $key => $form ) {
+			if ( ! in_array( $form['type'], array( 'payment', 'subscription', 'donation' ) ) || ! in_array( $form['layout'], array( 'inline', 'checkout' ) ) ) {
+				continue;
+			}
+
+			$check  = 'get' . ucfirst( $form['layout'] ) . ucfirst( $form['type'] ) . 'FormByName';
+			$insert = 'insert' . ucfirst( $form['layout'] ) . ucfirst( $form['type'] ) . 'Form';
+
+			if ( method_exists( $db, $check ) ) {
+				$existing_form = $db->$check( $form['name'] );
+				if ( $existing_form ) {
+					$this->logger->log( "Form {$form['name']} already exists.", 'success' );
+					continue;
+				}
+			}
+
+			if ( method_exists( $db, $insert ) ) {
+				$form['data'] = array_filter(
+					$form['data'],
+					function ( $key ) {
+						return strpos( $key, 'FormID' ) === false;
+					},
+					ARRAY_FILTER_USE_KEY
+				);
+
+				// Remove fee recovery currency if exists, as it was removed from the per form setting in latest version.
+				if ( isset( $form['data']['feeRecoveryCurrency'] ) ) {
+					unset( $form['data']['feeRecoveryCurrency'] );
+				}
+
+				$db->$insert( $form['data'] );
+
+				$payment_form_options[ $form['data']['name'] ] = array(
+					'layout' => $form['layout'],
+					'type'   => $form['type'],
+				);
+			} else {
+				$this->logger->log( "Method {$insert} does not exist.", 'error' );
+			}
+		}
+
+		do_action( 'themeisle_cl_add_property_state', Active_State::PAYMENT_FORM_NSP, $payment_form_options );
+
+		$this->logger->log( 'Payment forms set up.', 'success' );
+	}
+
+	/**
+	 * Set up Masteriyo data.
+	 *
+	 * @param array $data the masteriyo data.
+	 */
+	public function setup_masteriyo( $data ) {
+		if ( empty( $data ) || ! is_array( $data ) ) {
+			$this->logger->log( 'No Masteriyo data.', 'success' );
+			return;
+		}
+
+		$this->logger->log( 'Setting up Masteriyo data.', 'progress' );
+
+		if ( ! function_exists( 'masteriyo_set_setting' ) ) {
+			$this->logger->log( 'Masteriyo not installed.', 'success' );
+			return;
+		}
+
+		if ( isset( $data['settings'] ) ) {
+			foreach ( $data['settings'] as $key => $value ) {
+				masteriyo_set_setting( $key, $value );
+			}
+		}
+
+		$this->logger->log( 'Masteriyo data set up.', 'success' );
 	}
 
 	/**
@@ -314,6 +461,8 @@ class Content_Importer {
 	 * @return WP_Error|true
 	 */
 	public function import_file( $file_path, $req_body = array(), $builder = '' ) {
+		Slug_Mapping::clear();
+
 		if ( empty( $file_path ) || ! file_exists( $file_path ) || ! is_readable( $file_path ) ) {
 			return new WP_Error( 'ti__ob_content_err_1', 'No content file' );
 		}
@@ -322,6 +471,36 @@ class Content_Importer {
 		$importer  = new WP_Import( $builder );
 
 		return $importer->import( $file_path );
+	}
+
+	/**
+	 * Get imported page object by old slug.
+	 *
+	 * @param string $slug old page slug.
+	 * @param string $demo_slug demo slug.
+	 *
+	 * @return \WP_Post|null
+	 */
+	private function get_imported_page_by_slug( $slug, $demo_slug ) {
+		$mapped_slug = Slug_Mapping::resolve_slug( $slug );
+		$page        = get_page_by_path( $mapped_slug );
+		if ( $page instanceof \WP_Post ) {
+			return $page;
+		}
+
+		$normalized_slug = $this->normalize_page_slug( $slug, $demo_slug );
+		$page            = get_page_by_path( $normalized_slug );
+		if ( $page instanceof \WP_Post ) {
+			return $page;
+		}
+
+		$legacy_hashed_slug = $this->cleanup_page_slug( $slug, $demo_slug );
+		$page               = get_page_by_path( $legacy_hashed_slug );
+		if ( $page instanceof \WP_Post ) {
+			return $page;
+		}
+
+		return null;
 	}
 
 	/**

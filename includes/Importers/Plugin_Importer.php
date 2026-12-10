@@ -9,6 +9,7 @@ namespace TIOB\Importers;
 
 use Plugin_Upgrader;
 use TIOB\Importers\Cleanup\Active_State;
+use TIOB\Importers\Helpers\Api_Request;
 use TIOB\Importers\Helpers\Quiet_Skin;
 use TIOB\Importers\Helpers\Quiet_Skin_Legacy;
 use TIOB\Logger;
@@ -53,6 +54,9 @@ class Plugin_Importer {
 		'recipe-card-blocks-by-wpzoom'     => 'wpzoom-recipe-card.php',
 		'restrict-content'                 => 'restrictcontent.php',
 		'pods'                             => 'init.php',
+		'wp-full-stripe-free'              => 'wp-full-stripe.php',
+		'wp-cloudflare-page-cache'         => 'wp-cloudflare-super-page-cache.php',
+		'learning-management-system'       => 'lms.php',
 	);
 
 	public function __construct() {
@@ -113,10 +117,9 @@ class Plugin_Importer {
 	/**
 	 * Install and activate plugins.
 	 *
-	 * @param array $plugins_array plugins formated slug => true.
+	 * @param array<string, bool|string> $plugins_array Plugins as slug => true, or slug => package URL on the starter sites API.
 	 *
-	 *
-	 * @return WP_REST_Response
+	 * @return WP_REST_Response|void A response when an install fails.
 	 */
 	public function run_plugins_install( $plugins_array ) {
 		$plugin_cleanup = array();
@@ -125,6 +128,19 @@ class Plugin_Importer {
 			$download_path = '';
 			if ( $path !== true && is_string( $path ) && ! empty( $path ) ) {
 				$download_path = $path;
+			}
+
+			// Packages other than wordpress.org ones come only from the starter sites API.
+			if ( $download_path !== '' && ! $this->plugin_dir_exists( $plugin_slug ) && ! Api_Request::is_api_url( Api_Request::localize_url( $download_path ) ) ) {
+				$this->logger->log( "The {$plugin_slug} package is not hosted on the starter sites API." );
+
+				return new WP_REST_Response(
+					array(
+						'success' => false,
+						'log'     => $this->log,
+						'data'    => 'untrusted_plugin_package',
+					)
+				);
 			}
 
 			$install = $this->install_single_plugin( $plugin_slug, $download_path );
@@ -171,7 +187,9 @@ class Plugin_Importer {
 	private function remove_possible_redirects() {
 		delete_transient( '_wc_activation_redirect' );
 		delete_transient( 'wpforms_activation_redirect' );
+		delete_transient( 'easy_mcp_ai_setup_redirect' );
 		update_option( 'themeisle_blocks_settings_redirect', false );
+		update_option( 'masteriyo_first_time_activation_flag', true );
 	}
 
 	/**
@@ -361,6 +379,11 @@ class Plugin_Importer {
 			add_filter( 'woocommerce_create_pages', array( $this, 'woocommerce_activation_pages' ) );
 		}
 
+		if ( $slug === 'learning-management-system' ) {
+			// hook into this filter to remove pages on activation of masteriyo
+			add_filter( 'masteriyo_create_pages', array( $this, 'masteriyo_activation_pages' ) );
+		}
+
 		if ( $slug === 'estatik' ) {
 			update_option( 'es_is_demo_executed', 1 );
 		}
@@ -375,6 +398,24 @@ class Plugin_Importer {
 	 */
 	public function woocommerce_activation_pages( $pages ) {
 		$filtered_pages = array( 'shop', 'cart', 'checkout', 'myaccount' );
+		foreach ( $filtered_pages as $filter ) {
+			if ( isset( $pages[ $filter ] ) ) {
+				unset( $pages[ $filter ] );
+			}
+		}
+
+		return $pages;
+	}
+
+	/**
+	 * Filter pages from masteriyo activation.
+	 *
+	 * @param array $pages List of pages to be created on activation.
+	 *
+	 * @return array
+	 */
+	public function masteriyo_activation_pages( $pages ) {
+		$filtered_pages = array( 'courses', 'checkout', 'account', 'learn', 'instructor-registration', 'instructors-list' );
 		foreach ( $filtered_pages as $filter ) {
 			if ( isset( $pages[ $filter ] ) ) {
 				unset( $pages[ $filter ] );

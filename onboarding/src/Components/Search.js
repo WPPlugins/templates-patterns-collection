@@ -13,6 +13,7 @@ const Search = ( {
 	step,
 	deleteQuery,
 	label,
+	placeholder,
 } ) => {
 	return (
 		<form onSubmit={ handleSubmit } className="ob-search-form">
@@ -23,6 +24,7 @@ const Search = ( {
 					id="ob-search-ss"
 					type="text"
 					value={ query }
+					placeholder={ placeholder }
 					onChange={ ( e ) => {
 						onSearch( e.target.value );
 					} }
@@ -70,16 +72,14 @@ export default compose(
 			trackingId: getTrackingId(),
 		};
 	} ),
-	withDispatch( ( dispatch, { step, query, trackingId, category } ) => {
-		const { setSearchQuery, setCategory, setOnboardingStep } = dispatch(
-			'ti-onboarding'
-		);
+	withDispatch( ( dispatch, { step, query, trackingId } ) => {
+		const { setSearchQuery, setCategory, setOnboardingStep } =
+			dispatch( 'ti-onboarding' );
 		return {
 			onSearch: ( searchQuery ) => setSearchQuery( searchQuery ),
 			deleteQuery: () => setSearchQuery( '' ),
 			handleSubmit: ( e ) => {
 				e.preventDefault();
-				setCategory( 'all' );
 				if ( step === 1 ) {
 					setOnboardingStep( 2 );
 					const data = {
@@ -87,7 +87,7 @@ export default compose(
 						license_id: tiobDash.license,
 						site: tiobDash.onboarding.homeUrl || '',
 						search: query,
-						cat: category,
+						cat: 'all',
 						step_id: 1,
 						step_status: 'completed',
 					};

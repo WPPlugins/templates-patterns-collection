@@ -6,10 +6,10 @@ import { v4 as uuidv4 } from 'uuid';
 import apiFetch from '@wordpress/api-fetch';
 import { dispatch } from '@wordpress/data';
 
-const { omit } = lodash;
-
 const { updateLibrary, updateTemplates } = dispatch( 'tpc/block-editor' );
 const { createNotice } = dispatch( 'core/notices' );
+
+const { meta, ...filteredParams } = tiTpc.params;
 
 const createErrorNotice = ( message ) => {
 	createNotice( 'warning', message, {
@@ -21,7 +21,7 @@ const createErrorNotice = ( message ) => {
 export const fetchTemplates = async ( additionalParams = {} ) => {
 	const params = {
 		cache: localStorage.getItem( 'tpcCacheBuster' ),
-		...omit( tiTpc.params, 'meta' ),
+		...filteredParams,
 		per_page: 12,
 		page: 0,
 		premade: true,
@@ -29,10 +29,17 @@ export const fetchTemplates = async ( additionalParams = {} ) => {
 		...additionalParams,
 	};
 
-	const url = stringifyUrl( {
-		url: tiTpc.endpoint + 'page-templates',
-		query: params,
-	} );
+	if ( tiTpc.params.type === 'gutenberg' && params.showFSE ) {
+		params.type = [ 'gutenberg', 'fse' ];
+	}
+
+	const url = stringifyUrl(
+		{
+			url: tiTpc.endpoint + 'page-templates',
+			query: params,
+		},
+		{ arrayFormat: 'bracket' }
+	);
 
 	try {
 		const response = await apiFetch( {
@@ -65,14 +72,21 @@ export const fetchLibrary = async ( additionalParams = {} ) => {
 		...additionalParams,
 	};
 
-	const url = stringifyUrl( {
-		url: tiTpc.endpoint + 'templates',
-		query: {
-			cache: localStorage.getItem( 'tpcCacheBuster' ),
-			...omit( tiTpc.params, 'meta' ),
-			...params,
+	if ( tiTpc.params.type === 'gutenberg' && params.showFSE ) {
+		params.type = [ 'gutenberg', 'fse' ];
+	}
+
+	const url = stringifyUrl(
+		{
+			url: tiTpc.endpoint + 'templates',
+			query: {
+				cache: localStorage.getItem( 'tpcCacheBuster' ),
+				...filteredParams,
+				...params,
+			},
 		},
-	} );
+		{ arrayFormat: 'bracket' }
+	);
 
 	try {
 		const response = await apiFetch( {
@@ -105,7 +119,7 @@ export const updateTemplate = async ( params ) => {
 		url: `${ tiTpc.endpoint }templates/${ params.template_id }`,
 		query: {
 			cache: localStorage.getItem( 'tpcCacheBuster' ),
-			...omit( tiTpc.params, 'meta' ),
+			...filteredParams,
 			meta: JSON.stringify( tiTpc.params.meta ),
 			...params,
 		},
@@ -141,7 +155,7 @@ export const getTemplate = async ( template ) => {
 		url: `${ window.tiTpc.endpoint }templates/${ template }`,
 		query: {
 			cache: localStorage.getItem( 'tpcCacheBuster' ),
-			...omit( tiTpc.params, 'meta' ),
+			...filteredParams,
 		},
 	} );
 
@@ -171,7 +185,7 @@ export const importTemplate = async ( template ) => {
 		url: `${ tiTpc.endpoint }templates/${ template }/import`,
 		query: {
 			cache: localStorage.getItem( 'tpcCacheBuster' ),
-			...omit( tiTpc.params, 'meta' ),
+			...filteredParams,
 		},
 	} );
 
@@ -205,7 +219,7 @@ export const duplicateTemplate = async ( template ) => {
 		url: `${ tiTpc.endpoint }templates/${ template }/clone`,
 		query: {
 			cache: localStorage.getItem( 'tpcCacheBuster' ),
-			...omit( tiTpc.params, 'meta' ),
+			...filteredParams,
 		},
 	} );
 
@@ -241,7 +255,7 @@ export const deleteTemplate = async ( template, sortingOrder ) => {
 		query: {
 			cache: localStorage.getItem( 'tpcCacheBuster' ),
 			_method: 'DELETE',
-			...omit( tiTpc.params, 'meta' ),
+			...filteredParams,
 		},
 	} );
 
@@ -282,7 +296,7 @@ export const publishTemplate = async (
 			template_thumbnail: featuredImageURL,
 			premade: publishStatus ? 'yes' : 'no',
 			link,
-			...omit( tiTpc.params, 'meta' ),
+			...filteredParams,
 		},
 	} );
 

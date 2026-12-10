@@ -121,7 +121,10 @@ const Import = ( {
 	}
 
 	function runImportPlugins() {
-		if ( ! pluginOptions && ! general.performanceAddon ) {
+		if (
+			! pluginOptions &&
+			! general.performanceAddon
+		) {
 			console.log( '[S] Plugins.' );
 			runImportContent();
 			return false;
@@ -136,7 +139,11 @@ const Import = ( {
 				}
 				console.log( '[D] Plugins.' );
 				setActionsDone( ( prevActionsDone ) => prevActionsDone + 1 );
-				runImportContent();
+				try {
+					runImportContent();
+				} catch ( incomingError ) {
+					handleError( incomingError, 'content' );
+				}
 			} )
 			.catch( ( incomingError ) =>
 				handleError( incomingError, 'plugins' )
@@ -149,6 +156,12 @@ const Import = ( {
 			runImportCustomizer();
 			return false;
 		}
+
+		if ( ! importData || ! importData.content_file ) {
+			handleError( { data: 'ti__ob_missing_import_data' }, 'content' );
+			return false;
+		}
+
 		setCurrentStep( 'content' );
 		console.log( '[P] Content.' );
 		importContent( {
@@ -156,6 +169,8 @@ const Import = ( {
 			source: 'remote',
 			frontPage: importData.front_page,
 			shopPages: importData.shop_pages,
+			paymentForms: importData.payment_forms,
+			masteriyoData: importData.masteriyo_data,
 			demoSlug: importData.slug,
 			editor,
 		} )
@@ -208,7 +223,10 @@ const Import = ( {
 		}
 		setCurrentStep( 'widgets' );
 		console.log( '[P] Widgets.' );
-		importWidgets( importData.widgets )
+		importWidgets( {
+			widgets: importData.widgets,
+			source_url: importData.url,
+		} )
 			.then( ( response ) => {
 				if ( ! response.success ) {
 					handleError( response, 'widgets' );
@@ -240,7 +258,7 @@ const Import = ( {
 				}
 				console.log( '[D] Performance Addon.' );
 				setActionsDone( ( prevActionsDone ) => prevActionsDone + 1 );
-				setTimeout( importDone, 2000 );
+				importDone();
 			} )
 			.catch( ( incomingError ) =>
 				handleError( incomingError, 'performanceAddon' )
@@ -321,7 +339,7 @@ const Import = ( {
 						</h1>
 						<p>
 							{ __(
-								'Sit tight as we import a website based on your references.',
+								'Sit tight as we import a website based on your preferences.',
 								'templates-patterns-collection'
 							) }
 						</p>
@@ -381,9 +399,8 @@ export default compose(
 		};
 	} ),
 	withDispatch( ( dispatch ) => {
-		const { setImportModalStatus, setThemeAction, setError } = dispatch(
-			'ti-onboarding'
-		);
+		const { setImportModalStatus, setThemeAction, setError } =
+			dispatch( 'ti-onboarding' );
 
 		return {
 			setModal: ( status ) => setImportModalStatus( status ),

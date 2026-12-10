@@ -1,12 +1,13 @@
+/* global tiobDash */
 import classnames from 'classnames';
 import VizSensor from 'react-visibility-sensor';
 
 import { chevronLeft, chevronRight, close } from '@wordpress/icons';
-import {useEffect, useState, Fragment, useContext} from '@wordpress/element';
+import { useEffect, useState, Fragment, useContext } from '@wordpress/element';
 import { withDispatch, withSelect } from '@wordpress/data';
 import { Spinner, Button, Icon } from '@wordpress/components';
 import { compose } from '@wordpress/compose';
-import { __, isRTL, sprintf } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 
 import { fetchLibrary } from './common';
 import ListItem from './ListItem';
@@ -16,7 +17,9 @@ import PreviewFrame from './PreviewFrame';
 import ImportTemplatesModal from './ImportTemplatesModal';
 import Logo from '../Icon';
 import { LicensePanelContext } from '../LicensePanelContext';
-import FeedbackNotice from "./FeedbackNotice";
+import FeedbackNotice from './FeedbackNotice';
+import {EDITOR_MAP} from '../../utils/common';
+import EditorSelector from '../EditorSelector';
 
 const Library = ( {
 	isGeneral,
@@ -34,6 +37,11 @@ const Library = ( {
 	const [ type, setType ] = useState( 'gutenberg' );
 	const [ toImport, setToImport ] = useState( [] );
 	const [ isGrid, setIsGrid ] = useState( isGeneral );
+	const [ showFSE, setShowFSE ] = useState(
+		tiobDash.isFSETheme
+			? window?.localStorage?.tpcShowFse === 'true'
+			: false
+	);
 	const [ searchQuery, setSearchQuery ] = useState( '' );
 	const [ currentPage, setCurrentPage ] = useState( {
 		gutenberg: 0,
@@ -60,6 +68,8 @@ const Library = ( {
 			orderby: 'date',
 		},
 	} );
+
+
 
 	useEffect( () => {
 		setLoading( true );
@@ -110,6 +120,10 @@ const Library = ( {
 
 		if ( searchQuery ) {
 			params.search = searchQuery;
+		}
+
+		if ( type === 'gutenberg' && showFSE ) {
+			params.type = [ 'gutenberg', 'fse' ];
 		}
 
 		fetchLibrary( isGeneral, params ).then( ( r ) => {
@@ -178,6 +192,45 @@ const Library = ( {
 		if ( isGeneral ) {
 			params.template_site_slug = 'general';
 			params.premade = true;
+		}
+
+		if ( type === 'gutenberg' && showFSE ) {
+			params.type = [ 'gutenberg', 'fse' ];
+		}
+
+		fetchLibrary( isGeneral, params ).then( ( r ) => {
+			setLibrary( {
+				...library,
+				[ type ]: [ ...r.templates ],
+			} );
+			setTotalPages( {
+				...totalPages,
+				[ type ]: r.total,
+			} );
+			setLoading( false );
+		} );
+	};
+
+	const handleFSEToggle = () => {
+		setLoading( true );
+
+		const newValue = ! showFSE;
+		setShowFSE( newValue );
+		window.localStorage.setItem( 'tpcShowFse', newValue.toString() );
+
+		const params = {
+			search: searchQuery,
+			type,
+			...getOrder(),
+		};
+
+		if ( isGeneral ) {
+			params.template_site_slug = 'general';
+			params.premade = true;
+		}
+
+		if ( type === 'gutenberg' && newValue ) {
+			params.type = [ 'gutenberg', 'fse' ];
 		}
 
 		fetchLibrary( isGeneral, params ).then( ( r ) => {
@@ -285,8 +338,12 @@ const Library = ( {
 
 	const { upgradeURLTpc } = window.tiobDash;
 
-	const UpsellModal = ( { title, description, showUpgradeBtn = true, showLicenseToggle = true } ) => {
-
+	const UpsellModal = ( {
+		title,
+		description,
+		showUpgradeBtn = true,
+		showLicenseToggle = true,
+	} ) => {
 		const { setLicenseOpen } = useContext( LicensePanelContext );
 
 		return (
@@ -320,16 +377,19 @@ const Library = ( {
 									<Button
 										variant="primary"
 										isPrimary
-										href={upgradeURLTpc}
+										href={ upgradeURLTpc }
 										target="_blank"
 									>
-										{ __( 'Upgrade to PRO', 'templates-patterns-collection' ) }
+										{ __(
+											'Upgrade to PRO',
+											'templates-patterns-collection'
+										) }
 									</Button>
 								) }
 
 								{ showLicenseToggle && (
-									<Button isLink style={{ marginLeft: '12px' }} onClick={ () => { setLicenseOpen(true) } }>
-										{ __( 'I already have a key', 'template-patterns-collection' ) }
+									<Button isLink style={{ marginLeft: '12px' }} href={ tiobDash?.tiobSettings }>
+										{ __( 'I already have a key', 'templates-patterns-collection' ) }
 									</Button>
 								) }
 							</div>
@@ -346,11 +406,14 @@ const Library = ( {
 	if ( ! userStatus && ! isGeneral ) {
 		return (
 			<UpsellModal
-				title={ __( 'Templates Cloud is a PRO Feature', 'templates-patterns-collection' ) }
+				title={ __(
+					'Templates Cloud is a PRO Feature',
+					'templates-patterns-collection'
+				) }
 				description={ __(
-						'Unlock the Templates Cloud features and save your pages or posts in the cloud.',
-						'template-patterns-collection'
-					) }
+					'Unlock the Templates Cloud features and save your pages or posts in the cloud.',
+					'templates-patterns-collection'
+				) }
 			/>
 		);
 	}
@@ -358,41 +421,14 @@ const Library = ( {
 	return (
 		<div className={ wrapClasses }>
 			<>
-				<div className="editor-tabs">
-					{ Object.keys( EDITORS ).map( ( key ) => (
-						// eslint-disable-next-line jsx-a11y/anchor-is-valid
-						<a
-							key={ key }
-							href="#"
-							onClick={ () => {
-								setType( key );
-								setSearch( false );
-							} }
-							className={ classnames( 'tab', {
-								active: type === key,
-							} ) }
-						>
-							<span className="icon-wrap">
-								<img
-									className="editor-icon"
-									src={
-										window.tiobDash.assets +
-										'img/' +
-										EDITORS[ key ].icon
-									}
-									alt={ EDITORS[ key ].label }
-								/>
-							</span>
-							<span className="editor">
-								{ EDITORS[ key ].label }
-							</span>
-						</a>
-					) ) }
+				<div style={ { display: "flex" } }>
 					<FeedbackNotice importTemplate={templateModal} />
 				</div>
 				<Filters
 					currentTab={ currentTab }
 					isGrid={ isGrid }
+					showFSE={ showFSE }
+					setShowFSE={ handleFSEToggle }
 					setGrid={ setIsGrid }
 					isSearch={ isSearch }
 					searchQuery={ searchQuery }
@@ -401,6 +437,8 @@ const Library = ( {
 					sortingOrder={ getOrder() }
 					setSortingOrder={ setSorting }
 					changeOrder={ changeOrder }
+					type={ type }
+					setType={ setType }
 				/>
 				{ isLoading && <Loading isGrid={ isGrid } /> }
 				{ ! isLoading &&
@@ -456,21 +494,33 @@ const Library = ( {
 								src={
 									window.tiobDash.assets + '/img/layout.jpg'
 								}
-								alt={ __( 'No Templates Found', 'templates-patterns-collection' ) }
+								alt={ __(
+									'No Templates Found',
+									'templates-patterns-collection'
+								) }
 							/>
-							<h3>{ __( 'There are no templates yet', 'templates-patterns-collection' ) }</h3>
+							<h3>
+								{ __(
+									'There are no templates yet',
+									'templates-patterns-collection'
+								) }
+							</h3>
 							<p>
 								{ __(
-									'You can add a page or post to the cloud by accessing it with the WordPress or Elementor/Beaver editor. Learn more about this in our docs.', 'templates-patterns-collection'
+									'You can add a page or post to the cloud by accessing it with the WordPress or Elementor/Beaver editor. Learn more about this in our docs.',
+									'templates-patterns-collection'
 								) }
 							</p>
 							<Button
 								variant="secondary"
 								isSecondary
-								href="https://docs.themeisle.com/article/1354-neve-template-cloud-library?utm_medium=nevedashboard&utm_source=wpadmin&utm_campaign=templatescloud&utm_content=neve"
+								href={ window.tiobDash.templateCloudDocs }
 								target="_blank"
 							>
-								{ __( 'Learn more', 'templates-patterns-collection' ) }
+								{ __(
+									'Learn more',
+									'templates-patterns-collection'
+								) }
 							</Button>
 						</div>
 					) ) }
@@ -482,7 +532,10 @@ const Library = ( {
 								isPrimary
 								onClick={ () => handleImport( previewedItem ) }
 							>
-								{ __( 'Import Template', 'templates-patterns-collection' ) }
+								{ __(
+									'Import Template',
+									'templates-patterns-collection'
+								) }
 							</Button>
 						}
 						heading={ previewedItem.template_name }
